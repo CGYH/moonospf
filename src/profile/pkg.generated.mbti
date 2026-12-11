@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/profile"
+
+// Values
+pub const MOONC_FLOOR : String = "1.0.0-rc1"
+
+pub fn baseline_summary() -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct ToolchainBaseline {
+  moon : String
+  moonc : String
+  moonrun : String
+  verified_on : String
+}
+pub fn ToolchainBaseline::current() -> Self
+
+// Type aliases
+
+// Traits

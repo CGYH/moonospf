@@ -1,0 +1,23 @@
+# 构建产物
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+.scaffold/
+
+# 秘密与凭据
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+README.mbt.md
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
+debug_tmp_wbtest.mbt
+src/checksum/md5.mbt
+src/checksum/md5_wbtest.mbt

@@ -1,0 +1,61 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/bytes"
+
+// Values
+pub fn dotted_quad(Int64) -> String
+
+pub fn from_hex(String) -> Bytes?
+
+pub fn from_view(Bytes, Int32, Int32) -> Bytes?
+
+pub fn hex_json_body(Bytes) -> String
+
+pub fn parse_dotted_quad(String) -> Int64?
+
+pub fn peek_u16(Bytes, Int32) -> Int32?
+
+pub fn to_hex(Bytes) -> String
+
+// Errors
+pub(all) suberror OspfError {
+  Truncated(String, Int32, Int32)
+  InvalidValue(String, String)
+  ChecksumMismatch(String)
+  Unsupported(String)
+}
+pub fn OspfError::code(Self) -> String
+pub fn OspfError::field_name(Self) -> String
+pub fn OspfError::message(Self) -> String
+
+// Types and methods
+pub(all) struct ByteReader {
+  data : Bytes
+  mut pos : Int32
+}
+pub fn ByteReader::bytes(Self, String, Int32) -> Bytes raise OspfError
+pub fn ByteReader::new(Bytes) -> Self
+pub fn ByteReader::position(Self) -> Int32
+pub fn ByteReader::remaining(Self) -> Int32
+pub fn ByteReader::skip(Self, String, Int32) -> Unit raise OspfError
+pub fn ByteReader::u16(Self, String) -> Int32 raise OspfError
+pub fn ByteReader::u24(Self, String) -> Int32 raise OspfError
+pub fn ByteReader::u32(Self, String) -> Int64 raise OspfError
+pub fn ByteReader::u8(Self, String) -> Int32 raise OspfError
+
+pub(all) struct ByteWriter {
+  buf : Array[Byte]
+}
+pub fn ByteWriter::bytes(Self, Bytes) -> Unit
+pub fn ByteWriter::length(Self) -> Int32
+pub fn ByteWriter::new() -> Self
+pub fn ByteWriter::patch_u16(Self, Int32, Int32) -> Unit
+pub fn ByteWriter::patch_u24(Self, Int32, Int32) -> Unit
+pub fn ByteWriter::to_bytes(Self) -> Bytes
+pub fn ByteWriter::u16(Self, Int32) -> Unit
+pub fn ByteWriter::u24(Self, Int32) -> Unit
+pub fn ByteWriter::u32(Self, Int64) -> Unit
+pub fn ByteWriter::u8(Self, Int32) -> Unit
+
+// Type aliases
+
+// Traits

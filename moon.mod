@@ -1,0 +1,16 @@
+// moonospf: pure MoonBit OSPFv2 (RFC 2328) packet, LSA and single-area SPF toolkit.
+name = "CGYH/moonospf"
+
+version = "0.1.3"
+
+readme = "README.md"
+
+repository = "https://github.com/CGYH/moonospf"
+
+license = "Apache-2.0"
+
+keywords = [ "ospf", "ospfv2", "rfc2328", "routing", "protocol" ]
+
+preferred_target = "wasm"
+
+description = "Pure MoonBit OSPFv2 offline packet/LSA codecs and multi-area route computation (RFC 2328 sections 16.1-16.6) with reproducible acceptance fixtures."
