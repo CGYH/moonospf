@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [native, js, wasm, wasm-gc]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache MoonBit toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.moon
+          key: moonbit-${{ runner.os }}-${{ hashFiles('.moonbit-version') }}
+      - name: Install pinned toolchain
+        run: bash .github/scripts/install-toolchain.sh
+      # A fresh ~/.moon has no registry index, so dependency resolution fails
+      # before any build starts. The cache step cannot be relied on: on a miss
+      # the index is empty, so `moon update` must run before any build.
+      - name: Update registry index
+        run: moon update
+      - name: Build
+        run: moon build --target ${{ matrix.target }}
+      - name: Check (deny warnings)
+        run: moon check --target all --deny-warn
+      - name: Format check
+        run: moon fmt --check
+      - name: Tests
+        run: moon test --target all
+      - name: Acceptance (native only)
+        if: matrix.target == 'native'
+        run: |
+          moon run cmd/moonospf --target native -- decode-hex 0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000
+          moon run cmd/moonospf --target native -- spf fixtures/spf/four-node.json
+          moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
