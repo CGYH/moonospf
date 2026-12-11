@@ -1,0 +1,130 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/spf"
+
+import {
+  "CGYH/moonospf/src/bytes",
+  "CGYH/moonospf/src/lsa",
+  "CGYH/moonospf/src/lsdb",
+}
+
+// Values
+pub fn compute_spf(@lsdb.Lsdb, Int64, (Int64, Int64) -> Int64) -> SpfResult raise @bytes.OspfError
+
+pub fn merge_route_paths(Array[RoutePath], Array[RoutePath]) -> Array[RoutePath]
+
+pub fn route_paths(Array[NextHop], Int64, Int64) -> Array[RoutePath]
+
+pub fn sort_route_paths(Array[RoutePath]) -> Array[RoutePath]
+
+// Errors
+
+// Types and methods
+pub(all) struct AreaInput {
+  area_id : Int64
+  db : @lsdb.Lsdb
+  externals : Array[@lsa.Lsa]
+  ranges : Array[AreaRange]
+}
+
+pub(all) struct AreaRange {
+  prefix : Int64
+  mask : Int64
+  active : Bool
+}
+
+pub(all) struct NextHop {
+  interface : Int64
+  next_router : Int64
+}
+
+pub(all) struct ParsedRoute {
+  destination_kind : RouteKind
+  destination_id : Int64
+  mask : Int64
+  path_type : PathType
+  cost : Int32
+  type2_cost : Int32
+  area_id : Int64
+  advertising_router : Int64
+  equal_paths : Array[RoutePath]
+  lsa_origin : String
+}
+
+#derive(Eq)
+pub(all) enum PathType {
+  IntraArea
+  InterArea
+  Type1External
+  Type2External
+}
+pub fn PathType::name(Self) -> String
+
+#derive(Eq)
+pub(all) enum RouteKind {
+  RouteRouter
+  RouteNetwork
+}
+pub fn RouteKind::name(Self) -> String
+
+pub(all) struct RoutePath {
+  next_hop : NextHop
+  advertising_router : Int64
+  area_id : Int64
+}
+
+pub(all) struct RouteTable {
+  root : Int64
+  areas : Array[AreaInput]
+  rfc1583_compatible : Bool
+  mut routes : Array[ParsedRoute]
+  mut internal : Array[ParsedRoute]
+  mut dijkstra_runs : Int32
+  mut summary_examined : Int32
+  mut external_examined : Int32
+  mut incremental_action : String
+}
+pub fn RouteTable::compute(Array[AreaInput], Int64, Bool, (Int64, Int64) -> Int64) -> Self raise @bytes.OspfError
+pub fn RouteTable::incremental_external(Self, @lsa.Lsa) -> Unit
+pub fn RouteTable::incremental_summary(Self, @lsa.Lsa, Int64) -> Unit
+pub fn RouteTable::lookup(Self, RouteKind, Int64, Int64) -> ParsedRoute?
+
+pub(all) struct SpfResult {
+  root : Int64
+  vertices : Array[SpfVertex]
+  routes : Array[SpfRoute]
+  transit_capability : Bool
+}
+
+pub(all) struct SpfRoute {
+  destination_kind : RouteKind
+  destination_id : Int64
+  mask : Int64
+  cost : Int32
+  next_hops : Array[NextHop]
+  lsa_origin : String
+  equal_paths : Array[RoutePath]
+}
+pub fn SpfRoute::advertising_router(Self) -> Int64
+pub fn SpfRoute::paths(Self) -> Array[RoutePath]
+
+pub(all) struct SpfVertex {
+  kind : VertexKind
+  id : Int64
+  distance : Int32
+  next_hops : Array[NextHop]
+  v_bit : Bool
+  e_bit : Bool
+  b_bit : Bool
+}
+
+#derive(Eq)
+pub(all) enum VertexKind {
+  RouterVertex
+  NetworkVertex
+}
+pub fn VertexKind::name(Self) -> String
+pub fn VertexKind::rank(Self) -> Int32
+
+// Type aliases
+
+// Traits
