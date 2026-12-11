@@ -1,0 +1,61 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/lsdb"
+
+import {
+  "CGYH/moonospf/src/bytes",
+  "CGYH/moonospf/src/lsa",
+}
+
+// Values
+pub const INITIAL_SEQUENCE : Int64 = 2147483649
+
+pub const MAX_AGE : Int32 = 3600
+
+pub const MAX_AGE_DIFF : Int32 = 900
+
+pub const MAX_SEQUENCE : Int64 = 0x7fffffff
+
+pub fn age_lsa(Int32, Int32) -> Int32 raise @bytes.OspfError
+
+pub fn compare_recency(@lsa.LsaHeader, @lsa.LsaHeader) -> LsaRecency
+
+pub fn lsa_usable(@lsa.Lsa) -> Bool
+
+pub fn next_sequence(Int64) -> Int64?
+
+pub fn routing_content_changed(@lsa.Lsa, @lsa.Lsa) -> Bool
+
+pub fn validate_sequence(Int64) -> Unit raise @bytes.OspfError
+
+// Errors
+
+// Types and methods
+pub(all) enum InstallAction {
+  InstalledNew
+  ReplacedNewer
+  IgnoredSame
+  RejectedOlder
+}
+
+pub(all) enum LsaRecency {
+  Newer
+  Same
+  Older
+  DifferentIdentity
+}
+
+pub(all) struct Lsdb {
+  entries : Array[@lsa.Lsa]
+}
+pub fn Lsdb::by_type(Self, Int32) -> Array[@lsa.Lsa]
+pub fn Lsdb::insert(Self, @lsa.Lsa) -> Bool
+pub fn Lsdb::install(Self, @lsa.Lsa) -> InstallAction
+pub fn Lsdb::length(Self) -> Int32
+pub fn Lsdb::lookup(Self, Int32, Int64, Int64) -> @lsa.Lsa?
+pub fn Lsdb::lookup_usable(Self, Int32, Int64, Int64) -> @lsa.Lsa?
+pub fn Lsdb::new() -> Self
+pub fn Lsdb::sorted_entries(Self) -> Array[@lsa.Lsa]
+
+// Type aliases
+
+// Traits
