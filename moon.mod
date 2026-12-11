@@ -1,7 +1,7 @@
 // moonospf: pure MoonBit OSPFv2 (RFC 2328) packet, LSA and single-area SPF toolkit.
 name = "CGYH/moonospf"
 
-version = "0.1.3"
+version = "0.1.6"
 
 readme = "README.md"
 

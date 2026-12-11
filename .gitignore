@@ -3,7 +3,6 @@ _build/
 target/
 target
 .mooncakes/
-.moonagent/
 .scaffold/
 
 # 秘密与凭据
@@ -21,3 +20,6 @@ Thumbs.db
 debug_tmp_wbtest.mbt
 src/checksum/md5.mbt
 src/checksum/md5_wbtest.mbt
+申报书/
+NEXT.md
+PROJECT.md

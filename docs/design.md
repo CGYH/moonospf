@@ -108,7 +108,7 @@ moonospf/
   THIRD_PARTY.md
   LICENSE                 # Apache-2.0 全文
   docs/
-    spec.md design.md tasks.md
+    spec.md design.md
     acceptance.md         # 工具链证据 + 各阶段实测记录
     compliance.md         # 合规矩阵（§ → 实现 → 测试）
     rfc2328-inventory.md  # 锚点表与引文摘录
