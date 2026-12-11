@@ -1,0 +1,16 @@
+import {
+  "CGYH/moonospf/src/acceptance",
+  "CGYH/moonospf/src/bytes",
+  "CGYH/moonospf/src/json",
+  "CGYH/moonospf/src/lsa",
+  "CGYH/moonospf/src/packet",
+  "CGYH/moonospf/src/report",
+  "CGYH/moonospf/src/spf",
+  "CGYH/moonospf/src/spf_fixture",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "-all+native"

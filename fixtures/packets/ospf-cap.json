@@ -1,0 +1,684 @@
+[
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p00",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 0,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p01",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 1,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p02",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 2,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p03",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 3,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p04",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 4,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p05",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 5,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p06",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 6,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa020000000191f200000000000000000000ffffff00000a0201000000280000000000000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p07",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 7,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c0a8aa0800000001bc8b00000000000000000000ffffff00000a020100000028c0a8aa0800000000c0a8aa02"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p08",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 8,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c0a8aa0300000001273c00000000000000000000ffffff00000a0201000000280000000000000000c0a8aa08"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p09",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 9,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020020c0a8aa0800000001a0520000000000000000000005dc02074177a97e"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p10",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 10,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020020c0a8aa0300000001a0570000000000000000000005dc02074177a97e"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p11",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 11,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "020200acc0a8aa0300000001f0670000000000000000000005dc02024177a97e00010201c0a8aa03c0a8aa03800000013a9c00300002020550d41000c0a8aa02800000012a490024000202059479ab00c0a8aa028000000134a5002400020205c0827800c0a8aa0280000001d319002400020205c0a80000c0a8aa02800000013708002400020205c0a80100c0a8aa02800000012c12002400020205c0a8ac00c0a8aa028000000133410024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p12",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 12,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020034c0a8aa0800000001120f0000000000000000000005dc02034177a97f03e10201c0a8aa08c0a8aa0880000dc325060024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p13",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 13,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020020c0a8aa0300000001a05d0000000000000000000005dc02004177a97f"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p14",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 14,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020020c0a8aa0800000001a0560000000000000000000005dc02014177a980"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p15",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 15,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020020c0a8aa0300000001a05c0000000000000000000005dc02004177a980"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p16",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 16,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02030024c0a8aa0300000001bdc70000000000000000000000000001c0a8aa08c0a8aa08"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p17",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 17,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0203006cc0a8aa080000000175950000000000000000000000000001c0a8aa03c0a8aa030000000550d41000c0a8aa02000000059479ab00c0a8aa0200000005c0827800c0a8aa0200000005c0a80000c0a8aa0200000005c0a80100c0a8aa0200000005c0a8ac00c0a8aa02"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p18",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 18,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040040c0a8aa0800000001961f000000000000000000000000000103e20201c0a8aa08c0a8aa0880000dc32506002402000001c0a8aa00ffffff000300000a"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p19",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 19,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040124c0a8aa0300000001366b000000000000000000000000000700020201c0a8aa03c0a8aa03800000013a9c003002000002c0a8aa00ffffff000300000ac0a8aa00ffffff000300000a0003020550d41000c0a8aa02800000012a490024ffffffff800000140000000000000000000302059479ab00c0a8aa028000000134a50024ffffff0080000014c0a8aa010000000000030205c0827800c0a8aa0280000001d3190024ffffff0080000014000000000000000000030205c0a80000c0a8aa028000000137080024ffffff0080000014000000000000000000030205c0a80100c0a8aa02800000012c120024ffffff0080000014000000000000000000030205c0a8ac00c0a8aa028000000133410024ffffff0080000014c0a8aa0a00000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p20",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 20,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "020400f4c0a8aa0300000001c8180000000000000000000000000006000102059479ab00c0a8aa03800000012eaa0024ffffff0080000014c0a8aa010000000000010205c0827800c0a8aa0380000001cd1e0024ffffff0080000014000000000000000000010205c0a80000c0a8aa0380000001310d0024ffffff0080000014000000000000000000010205c0a80100c0a8aa038000000126170024ffffff0080000014000000000000000000010205c0a8ac00c0a8aa03800000012d460024ffffff0080000014c0a8aa0a000000000001020550d41000c0a8aa0380000001244e0024ffffffff800000140000000000000000"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p21",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 21,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204003cc0a8aa08000000012f6f000000000000000000000000000100010202c0a8aa08c0a8aa088000000137b70020ffffff00c0a8aa03c0a8aa08"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p22",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 22,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040040c0a8aa0800000001a4f5000000000000000000000000000100010201c0a8aa08c0a8aa0880000dc4af57002402000001c0a8aa08c0a8aa080200000a"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p23",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 23,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205011cc0a8aa0800000001e95e0000000000000000000000020201c0a8aa03c0a8aa03800000013a9c00300003020550d41000c0a8aa02800000012a490024000302059479ab00c0a8aa028000000134a5002400030205c0827800c0a8aa0280000001d319002400030205c0a80000c0a8aa02800000013708002400030205c0a80100c0a8aa02800000012c12002400030205c0a8ac00c0a8aa028000000133410024000102059479ab00c0a8aa03800000012eaa002400010205c0827800c0a8aa0380000001cd1e002400010205c0a80000c0a8aa0380000001310d002400010205c0a80100c0a8aa03800000012617002400010205c0a8ac00c0a8aa03800000012d4600240001020550d41000c0a8aa0380000001244e0024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p24",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 24,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204004cc0a8aa0300000001276c000000000000000000000000000100010201c0a8aa03c0a8aa0380000002389d003002000002c0a8aa00ffffff000300000ac0a8aa00ffffff000300000a"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p25",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 25,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205002cc0a8aa080000000102f20000000000000000000000010201c0a8aa03c0a8aa0380000002389d0030"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p26",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 26,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204004cc0a8aa0300000001076f00000000000000000000000000010e100201c0a8aa02c0a8aa02800000014a8e003002000002c0a8aa00ffffff000300000ac0a8aa00ffffff000300000a"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p27",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 27,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205002cc0a8aa0800000001e2f4000000000000000000000e100201c0a8aa02c0a8aa02800000014a8e0030"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p28",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 28,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204004cc0a8aa0300000001076f00000000000000000000000000010e100201c0a8aa02c0a8aa02800000014a8e003002000002c0a8aa00ffffff000300000ac0a8aa00ffffff000300000a"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p29",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 29,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205002cc0a8aa0800000001e2f4000000000000000000000e100201c0a8aa02c0a8aa02800000014a8e0030"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)-p30",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf.cap",
+      "packet_index": 30,
+      "origin": "Wireshark SampleCaptures ospf.cap (Simple OSPF initialization)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c0a8aa080000000151df00000000000000000000ffffff00000a020100000028c0a8aa08c0a8aa02c0a8aa03"
+    },
+    "expect": {
+      "ok": true
+    }
+  }
+]

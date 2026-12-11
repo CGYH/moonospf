@@ -1,0 +1,46 @@
+[
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf-md5.cap (OSPF-MD5)-p20",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf-md5.cap",
+      "packet_index": 20,
+      "origin": "Wireshark SampleCaptures ospf-md5.cap (OSPF-MD5)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "020100300a00000100000000000000020000011046ae378affffff00000a020300000028c0a80002c0a80001c0a80002"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "ref-Wireshark SampleCaptures ospf-md5.cap (OSPF-MD5)-p21",
+    "category": "reference",
+    "checks": [
+      "normal",
+      "round-trip"
+    ],
+    "source": {
+      "kind": "pcap",
+      "file": "fixtures/raw/ospf-md5.cap",
+      "packet_index": 21,
+      "origin": "Wireshark SampleCaptures ospf-md5.cap (OSPF-MD5)",
+      "retrieved": "2026-12-09"
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c0a8000200000000000000020000011046ae457fffffff00000a020300000028c0a80002c0a800010a000001"
+    },
+    "expect": {
+      "ok": true
+    }
+  }
+]

@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/json"
+
+// Values
+pub fn json_escape(String) -> String
+
+pub fn json_string_array(Array[String]) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct JsonBuilder {
+  buf : StringBuilder
+}
+pub fn JsonBuilder::bool(Self, Bool) -> Self
+pub fn JsonBuilder::int64(Self, Int64) -> Self
+pub fn JsonBuilder::new() -> Self
+pub fn JsonBuilder::null(Self) -> Self
+pub fn JsonBuilder::number(Self, Int32) -> Self
+pub fn JsonBuilder::raw(Self, String) -> Self
+pub fn JsonBuilder::string(Self, String) -> Self
+pub fn JsonBuilder::to_string(Self) -> String
+
+// Type aliases
+
+// Traits

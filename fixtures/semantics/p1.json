@@ -1,0 +1,334 @@
+[
+  {
+    "case_id": "p1-options-assigned-roundtrip",
+    "category": "options",
+    "kind": "options",
+    "raw": 62,
+    "origination": 62,
+    "diagnostics": 0,
+    "derivation": "按 RFC 2328 §A.2 位图构造，非 RFC 原文示例"
+  },
+  {
+    "case_id": "p1-options-unassigned-diagnostic",
+    "category": "options",
+    "kind": "options",
+    "raw": 255,
+    "origination": 62,
+    "diagnostics": 1,
+    "derivation": "按 RFC 2328 §A.2 未分配位接收忽略、本机生成清零构造"
+  },
+  {
+    "case_id": "p1-lsdb-signed-sequence",
+    "category": "lsdb",
+    "kind": "lsdb_recency",
+    "instances": [
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 1
+      },
+      {
+        "sequence": "2147483647",
+        "checksum": 1,
+        "age": 0
+      }
+    ],
+    "expect": "newer",
+    "derivation": "按 RFC 2328 §12.1.6 有符号线性序列号构造"
+  },
+  {
+    "case_id": "p1-lsdb-checksum-tiebreak",
+    "category": "lsdb",
+    "kind": "lsdb_recency",
+    "instances": [
+      {
+        "sequence": "2147483649",
+        "checksum": 1,
+        "age": 1
+      },
+      {
+        "sequence": "2147483649",
+        "checksum": 2,
+        "age": 2000
+      }
+    ],
+    "expect": "newer",
+    "derivation": "按 RFC 2328 §12.1.7 与 §13.1 构造"
+  },
+  {
+    "case_id": "p1-lsdb-maxage-wins",
+    "category": "lsdb",
+    "kind": "lsdb_recency",
+    "instances": [
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 0
+      },
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 3600
+      }
+    ],
+    "expect": "newer",
+    "derivation": "按 RFC 2328 §12.1.1 与 §13.1 构造"
+  },
+  {
+    "case_id": "p1-lsdb-maxagediff-boundary",
+    "category": "lsdb",
+    "kind": "lsdb_recency",
+    "instances": [
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 0
+      },
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 900
+      }
+    ],
+    "expect": "same",
+    "derivation": "按 RFC 2328 §13.1 严格大于 MaxAgeDiff 边界构造"
+  },
+  {
+    "case_id": "p1-lsdb-maxagediff-newer",
+    "category": "lsdb",
+    "kind": "lsdb_recency",
+    "instances": [
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 901
+      },
+      {
+        "sequence": "2147483649",
+        "checksum": 7,
+        "age": 0
+      }
+    ],
+    "expect": "newer",
+    "derivation": "按 RFC 2328 §13.1 严格大于 MaxAgeDiff 边界构造"
+  },
+  {
+    "case_id": "p1-auth-null-rejects-bad-checksum",
+    "category": "authentication",
+    "kind": "authentication",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273a00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expected_type": 0,
+    "expect": "rejected",
+    "derivation": "按 RFC 2328 §D.5.1 构造坏校验和的 Null 认证包"
+  },
+  {
+    "case_id": "p1-auth-simple-password-accepts",
+    "category": "authentication",
+    "kind": "authentication",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273a00010123456789abcdefffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expected_type": 1,
+    "password_hex": "0123456789abcdef",
+    "expect": "authenticated",
+    "derivation": "按 RFC 2328 §D.5.2 构造简单密码认证包（认证字段不参与校验和）"
+  },
+  {
+    "case_id": "p1-auth-md5-rejects-lower-sequence",
+    "category": "authentication",
+    "kind": "authentication",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001000000020000001100000f00ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expected_type": 2,
+    "previous_sequence": 5000,
+    "expect": "rejected",
+    "derivation": "按 RFC 2328 §D.5.3(2) 构造重放序号的加密认证包"
+  },
+  {
+    "case_id": "p1-auth-md5-length-mismatch",
+    "category": "authentication",
+    "kind": "authentication",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001000000020000001000001000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expected_type": 2,
+    "previous_sequence": 0,
+    "expect": "rejected",
+    "derivation": "按 RFC 2328 §D.5.3 构造 Auth Data Len 与摘要长度不一致的加密认证包"
+  },
+  {
+    "case_id": "p1-auth-md5-fields-accepted-unverified",
+    "category": "authentication",
+    "kind": "authentication",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001000000020000001000001000ffffff00000a020100000028c0a8aa080000000077777777777777777777777777777777"
+    },
+    "expected_type": 2,
+    "previous_sequence": 0,
+    "expect": "unverified",
+    "derivation": "按 RFC 2328 §D.3/§D.5.3 验证字段与重放窗口；MD5 摘要本身未实现"
+  },
+  {
+    "case_id": "p1-auth-simple-password-wrong-password",
+    "category": "authentication",
+    "kind": "authentication",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273a00010123456789abcdefffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expected_type": 1,
+    "password_hex": "ffffffffffffffff",
+    "expect": "rejected",
+    "derivation": "按 RFC 2328 §D.5.2(2) 构造密码不匹配的简单密码认证包"
+  },
+  {
+    "case_id": "p2-external-e1e2-forwarding-address",
+    "category": "multarea_external",
+    "kind": "multarea",
+    "source": {
+      "kind": "constructed",
+      "rfc": "2328 section 16.4"
+    },
+    "derivation": "按 RFC 2328 §16.4 构造：E1 cost=X+Y、E2 cost=X 与 type2_cost=Y、转发地址走最长前缀路径，非 RFC 原文示例。",
+    "root": "1.1.1.1",
+    "rfc1583_compatible": true,
+    "areas": [
+      {
+        "area_id": "0.0.0.0",
+        "ranges": [],
+        "lsas": [
+          {
+            "type": "router",
+            "lsid": "1.1.1.1",
+            "adv": "1.1.1.1",
+            "flags": {
+              "e": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "2.2.2.2",
+                "data": "10.0.0.1",
+                "metric": 10
+              }
+            ]
+          },
+          {
+            "type": "router",
+            "lsid": "2.2.2.2",
+            "adv": "2.2.2.2",
+            "flags": {
+              "e": true,
+              "b": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "1.1.1.1",
+                "data": "10.0.0.2",
+                "metric": 10
+              },
+              {
+                "kind": "stub_network",
+                "id": "192.0.2.2",
+                "data": "255.255.255.255",
+                "metric": 12
+              }
+            ]
+          }
+        ],
+        "externals": [
+          {
+            "type": "as_external",
+            "lsid": "198.51.100.0",
+            "adv": "2.2.2.2",
+            "mask": "255.255.255.0",
+            "metric": 8,
+            "e": false,
+            "forwarding_address": "0.0.0.0"
+          },
+          {
+            "type": "as_external",
+            "lsid": "198.51.101.0",
+            "adv": "2.2.2.2",
+            "mask": "255.255.255.0",
+            "metric": 8,
+            "e": true,
+            "forwarding_address": "0.0.0.0"
+          },
+          {
+            "type": "as_external",
+            "lsid": "203.0.113.0",
+            "adv": "2.2.2.2",
+            "mask": "255.255.255.0",
+            "metric": 5,
+            "e": true,
+            "forwarding_address": "192.0.2.2"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "routes": [
+        {
+          "destination_kind": "router",
+          "destination": "2.2.2.2",
+          "mask": "0.0.0.0",
+          "path_type": "intra_area",
+          "cost": 10,
+          "type2_cost": 0,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        },
+        {
+          "destination_kind": "network",
+          "destination": "192.0.2.2",
+          "mask": "255.255.255.255",
+          "path_type": "intra_area",
+          "cost": 22,
+          "type2_cost": 0,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        },
+        {
+          "destination_kind": "network",
+          "destination": "198.51.100.0",
+          "mask": "255.255.255.0",
+          "path_type": "type_1_external",
+          "cost": 18,
+          "type2_cost": 0,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        },
+        {
+          "destination_kind": "network",
+          "destination": "198.51.101.0",
+          "mask": "255.255.255.0",
+          "path_type": "type_2_external",
+          "cost": 10,
+          "type2_cost": 8,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        },
+        {
+          "destination_kind": "network",
+          "destination": "203.0.113.0",
+          "mask": "255.255.255.0",
+          "path_type": "type_2_external",
+          "cost": 22,
+          "type2_cost": 5,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        }
+      ]
+    }
+  }
+]

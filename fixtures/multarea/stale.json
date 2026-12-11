@@ -1,0 +1,21 @@
+{
+  "case_id":"multarea-maxage-and-infinite-metrics-are-not-routes",
+  "category":"multarea_stale", "kind":"multarea",
+  "source":{"kind":"constructed","rfc":"2328 sections 16.2 and 16.4"},
+  "derivation":"按 RFC 2328 §16.2/§16.4 构造：MaxAge 摘要和外部 LSA，以及 LSInfinity 度量均不参与路由计算；仅正常的 Type-4 ASBR 摘要产生内部 router 路由，非 RFC 示例。",
+  "root":"1.1.1.1","rfc1583_compatible":true,
+  "areas":[{"area_id":"0.0.0.0","ranges":[],"lsas":[
+    {"type":"router","lsid":"1.1.1.1","adv":"1.1.1.1","links":[{"kind":"point_to_point","id":"2.2.2.2","data":"10.0.0.1","metric":10}]},
+    {"type":"router","lsid":"2.2.2.2","adv":"2.2.2.2","flags":{"b":true},"links":[{"kind":"point_to_point","id":"1.1.1.1","data":"10.0.0.2","metric":10}]},
+    {"type":"summary_ip","lsid":"172.16.0.0","adv":"2.2.2.2","mask":"255.255.255.0","metric":5,"age":3600},
+    {"type":"summary_ip","lsid":"172.16.1.0","adv":"2.2.2.2","mask":"255.255.255.0","metric":16777215},
+    {"type":"summary_asbr","lsid":"5.5.5.5","adv":"2.2.2.2","mask":"0.0.0.0","metric":9}
+  ],"externals":[
+    {"type":"as_external","lsid":"198.51.100.0","adv":"2.2.2.2","mask":"255.255.255.0","metric":8,"e":false,"forwarding_address":"0.0.0.0","age":3600},
+    {"type":"as_external","lsid":"198.51.101.0","adv":"2.2.2.2","mask":"255.255.255.0","metric":16777215,"e":true,"forwarding_address":"0.0.0.0"}
+  ]}],
+  "expect":{"routes":[
+    {"destination_kind":"router","destination":"2.2.2.2","mask":"0.0.0.0","path_type":"intra_area","cost":10,"type2_cost":0,"area_id":"0.0.0.0","path_count":1},
+    {"destination_kind":"router","destination":"5.5.5.5","mask":"0.0.0.0","path_type":"inter_area","cost":19,"type2_cost":0,"area_id":"0.0.0.0","path_count":1}
+  ]}
+}

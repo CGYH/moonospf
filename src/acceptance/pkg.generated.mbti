@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/acceptance"
+
+// Values
+pub fn report_json(Report) -> String
+
+pub fn run_all_files(Array[(String, String)]) -> Report
+
+// Errors
+
+// Types and methods
+pub(all) struct CaseResult {
+  case_id : String
+  category : String
+  status : CaseStatus
+  detail : String
+}
+
+pub(all) enum CaseStatus {
+  Pass
+  Fail(String)
+  NotApplicable(String)
+  OutOfScope(String)
+}
+pub fn CaseStatus::label(Self) -> String
+
+pub(all) struct Report {
+  cases : Array[CaseResult]
+  pass : Int32
+  fail : Int32
+  na : Int32
+  out_of_scope : Int32
+  total : Int32
+  by_category : Array[(String, Int32)]
+}
+
+// Type aliases
+
+// Traits

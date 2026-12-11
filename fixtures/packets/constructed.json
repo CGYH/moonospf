@@ -1,0 +1,151 @@
+[
+  {
+    "case_id": "bounds-hello-no-neighbor",
+    "category": "bounds",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": true
+    },
+    "derivation": "构造用例：按 RFC 2328 §A.3.2 字段表拼字节，非 RFC 原文示例"
+  },
+  {
+    "case_id": "bounds-hello-one-neighbor",
+    "category": "bounds",
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c0a8aa0800000001bc8b00000000000000000000ffffff00000a020100000028c0a8aa0800000000c0a8aa02"
+    },
+    "expect": {
+      "ok": true
+    },
+    "derivation": "构造用例：按 §A.3.2 在 Hello 末尾追加 1 个邻居，checksum 按 §A.3.1 重算"
+  },
+  {
+    "case_id": "trunc-header-20",
+    "category": "truncation",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b000000000000"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "truncated"
+      }
+    },
+    "derivation": "构造用例：截断到 20 字节"
+  },
+  {
+    "case_id": "trunc-hello-mid",
+    "category": "truncation",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "truncated"
+      }
+    },
+    "derivation": "构造用例：截断 Hello 正文，声明长度大于实际"
+  },
+  {
+    "case_id": "neg-bad-version",
+    "category": "normal",
+    "input": {
+      "encoding": "hex",
+      "value": "0301002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "invalid_value"
+      }
+    },
+    "derivation": "构造用例：改 version/type 字段"
+  },
+  {
+    "case_id": "neg-bad-type",
+    "category": "normal",
+    "input": {
+      "encoding": "hex",
+      "value": "0206002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "unsupported"
+      }
+    },
+    "derivation": "构造用例：改 version/type 字段"
+  },
+  {
+    "case_id": "neg-checksum",
+    "category": "normal",
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc0a8aa0800000001273b00000000000000000000ffffff00ff0a020100000028c0a8aa0800000000"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "checksum_mismatch"
+      }
+    },
+    "derivation": "构造用例：篡改正文 1 字节并保留旧校验和（校验和排除认证字段，RFC 2328 §A.3.1/§D.5）"
+  },
+  {
+    "case_id": "normal-summary-lsa-type3",
+    "category": "normal",
+    "input": {
+      "encoding": "hex",
+      "value": "020400380202020200000000f4c30000000000000000000000000001000002030a000000020202028000000175c1001cffffff0000000014"
+    },
+    "expect": {
+      "ok": true
+    },
+    "derivation": "构造用例：按 §A.4.4 拼 Summary-LSA（Type 3），Fletcher 按 §12.1.7 计算"
+  },
+  {
+    "case_id": "normal-network-lsa",
+    "category": "normal",
+    "input": {
+      "encoding": "hex",
+      "value": "0204003cc0a8aa08000000012f6f000000000000000000000000000100010202c0a8aa08c0a8aa088000000137b70020ffffff00c0a8aa03c0a8aa08"
+    },
+    "expect": {
+      "ok": true
+    },
+    "derivation": "构造用例：按 §A.4.3 拼 Network-LSA，Fletcher 按 §12.1.7 计算"
+  },
+  {
+    "case_id": "na-dd-negotiation",
+    "category": "NA",
+    "status": "na",
+    "na_reason": "DD 主从协商依赖真实会话往返（§10.6/§10.8），P0 只做报文编解码",
+    "input": {
+      "encoding": "hex",
+      "value": ""
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "oos-opaque-type9",
+    "category": "out_of_scope",
+    "status": "out_of_scope",
+    "out_of_scope_reason": "Opaque LSA 属 RFC 2370",
+    "input": {
+      "encoding": "hex",
+      "value": ""
+    },
+    "expect": {
+      "ok": true
+    }
+  }
+]

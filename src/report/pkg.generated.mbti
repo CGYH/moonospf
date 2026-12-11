@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/report"
+
+import {
+  "CGYH/moonospf/src/bytes",
+  "CGYH/moonospf/src/lsa",
+  "CGYH/moonospf/src/packet",
+  "CGYH/moonospf/src/spf",
+}
+
+// Values
+pub fn decode_result_json(Result[@packet.Packet, @bytes.OspfError]) -> String
+
+pub fn lsa_header_json(@lsa.LsaHeader) -> String
+
+pub fn lsa_json(@lsa.Lsa) -> String
+
+pub fn packet_json(@packet.Packet) -> String
+
+pub fn spf_json(@spf.SpfResult) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

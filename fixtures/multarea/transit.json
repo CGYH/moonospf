@@ -1,0 +1,213 @@
+[
+  {
+    "case_id": "multarea-transit-improves-existing-backbone-route",
+    "category": "multarea_transit",
+    "kind": "multarea",
+    "source": {
+      "kind": "constructed",
+      "rfc": "2328 section 16.3"
+    },
+    "derivation": "按 RFC 2328 §16.3 构造：根 ABR 的 V 位表示 transit 能力；transit 区域到同一网络的总成本 6 优于骨干摘要成本 50，不新造路由，非 RFC 示例。",
+    "root": "1.1.1.1",
+    "rfc1583_compatible": true,
+    "areas": [
+      {
+        "area_id": "0.0.0.0",
+        "externals": [],
+        "ranges": [],
+        "lsas": [
+          {
+            "type": "router",
+            "lsid": "1.1.1.1",
+            "adv": "1.1.1.1",
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "2.2.2.2",
+                "data": "10.0.0.1",
+                "metric": 10
+              }
+            ]
+          },
+          {
+            "type": "router",
+            "lsid": "2.2.2.2",
+            "adv": "2.2.2.2",
+            "flags": {
+              "b": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "1.1.1.1",
+                "data": "10.0.0.2",
+                "metric": 10
+              }
+            ]
+          },
+          {
+            "type": "summary_ip",
+            "lsid": "172.16.0.0",
+            "adv": "2.2.2.2",
+            "mask": "255.255.255.0",
+            "metric": 40
+          }
+        ]
+      },
+      {
+        "area_id": "0.0.0.1",
+        "externals": [],
+        "ranges": [],
+        "lsas": [
+          {
+            "type": "router",
+            "lsid": "1.1.1.1",
+            "adv": "1.1.1.1",
+            "flags": {
+              "v": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "3.3.3.3",
+                "data": "10.0.1.1",
+                "metric": 3
+              }
+            ]
+          },
+          {
+            "type": "router",
+            "lsid": "3.3.3.3",
+            "adv": "3.3.3.3",
+            "flags": {
+              "b": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "1.1.1.1",
+                "data": "10.0.1.3",
+                "metric": 3
+              }
+            ]
+          },
+          {
+            "type": "summary_ip",
+            "lsid": "172.16.0.0",
+            "adv": "3.3.3.3",
+            "mask": "255.255.255.0",
+            "metric": 3
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "routes": [
+        {
+          "destination_kind": "router",
+          "destination": "2.2.2.2",
+          "mask": "0.0.0.0",
+          "path_type": "intra_area",
+          "cost": 10,
+          "type2_cost": 0,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        },
+        {
+          "destination_kind": "router",
+          "destination": "3.3.3.3",
+          "mask": "0.0.0.0",
+          "path_type": "intra_area",
+          "cost": 3,
+          "type2_cost": 0,
+          "area_id": "0.0.0.1",
+          "path_count": 1
+        },
+        {
+          "destination_kind": "network",
+          "destination": "172.16.0.0",
+          "mask": "255.255.255.0",
+          "path_type": "inter_area",
+          "cost": 6,
+          "type2_cost": 0,
+          "area_id": "0.0.0.0",
+          "path_count": 1
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "multarea-transit-does-not-create-unreachable-route",
+    "category": "multarea_transit",
+    "kind": "multarea",
+    "source": {
+      "kind": "constructed",
+      "rfc": "2328 section 16.3 step 3"
+    },
+    "derivation": "按 RFC 2328 §16.3 步骤 3 构造：transit 摘要不能使原本不可达的网络可达；无骨干摘要、无 intra-area 网络时结果为空，非 RFC 示例。",
+    "root": "1.1.1.1",
+    "rfc1583_compatible": true,
+    "areas": [
+      {
+        "area_id": "0.0.0.1",
+        "externals": [],
+        "ranges": [],
+        "lsas": [
+          {
+            "type": "router",
+            "lsid": "1.1.1.1",
+            "adv": "1.1.1.1",
+            "flags": {
+              "v": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "3.3.3.3",
+                "data": "10.0.1.1",
+                "metric": 3
+              }
+            ]
+          },
+          {
+            "type": "router",
+            "lsid": "3.3.3.3",
+            "adv": "3.3.3.3",
+            "flags": {
+              "b": true
+            },
+            "links": [
+              {
+                "kind": "point_to_point",
+                "id": "1.1.1.1",
+                "data": "10.0.1.3",
+                "metric": 3
+              }
+            ]
+          },
+          {
+            "type": "summary_ip",
+            "lsid": "172.16.0.0",
+            "adv": "3.3.3.3",
+            "mask": "255.255.255.0",
+            "metric": 3
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "routes": [
+        {
+          "destination_kind": "router",
+          "destination": "3.3.3.3",
+          "mask": "0.0.0.0",
+          "path_type": "intra_area",
+          "cost": 3,
+          "type2_cost": 0,
+          "area_id": "0.0.0.1",
+          "path_count": 1
+        }
+      ]
+    }
+  }
+]

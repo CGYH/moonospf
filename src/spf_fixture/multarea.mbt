@@ -1,0 +1,240 @@
+///|
+/// Parses a multi-area routing-table fixture. Router and network LSAs use the
+/// same representation as `parse_spf_fixture`; summary and external LSAs add
+/// their typed bodies. The tuple contains the area inputs, root router ID and
+/// RFC 1583 compatibility flag, in that order.
+pub fn parse_multarea_fixture(
+  text : String,
+) -> Result[(Array[@spf.AreaInput], Int64, Bool), String] {
+  let json = Ok(@json.parse(text)) catch {
+    _ => Err("multi-area fixture is not valid JSON")
+  }
+  let value = match json {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  let object = match value {
+    Object(fields) => fields
+    _ => return Err("multi-area fixture root must be an object")
+  }
+  let root_text = match required_string(object, "root") {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  let root = match @bytes.parse_dotted_quad(root_text) {
+    Some(value) => value
+    None => return Err("root is not a dotted quad")
+  }
+  let compatible = match object.get("rfc1583_compatible") {
+    Some(True) => true
+    Some(False) => false
+    Some(_) => return Err("field 'rfc1583_compatible' must be a boolean")
+    None => return Err("missing field 'rfc1583_compatible'")
+  }
+  let area_values = match required_array(object, "areas") {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  let areas : Array[@spf.AreaInput] = []
+  for area_index in 0..<area_values.length() {
+    match multarea_area_from_json(area_values[area_index], area_index) {
+      Ok(area) => areas.push(area)
+      Err(message) => return Err(message)
+    }
+  }
+  Ok((areas, root, compatible))
+}
+
+///|
+fn multarea_area_from_json(
+  value : Json,
+  area_index : Int32,
+) -> Result[@spf.AreaInput, String] {
+  let prefix = "areas[" + area_index.to_string() + "]"
+  let object = match value {
+    Object(fields) => fields
+    _ => return Err(prefix + " must be an object")
+  }
+  let area_id = match id_field(object, "area_id") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let lsa_values = match required_array(object, "lsas") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let db = @lsdb.Lsdb::new()
+  for lsa_index in 0..<lsa_values.length() {
+    match multarea_lsa_from_json(lsa_values[lsa_index], lsa_index) {
+      Ok(lsa) => {
+        let _ = db.insert(lsa)
+      }
+      Err(message) => return Err(prefix + ".lsas: " + message)
+    }
+  }
+  let external_values = match required_array(object, "externals") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let externals : Array[@lsa.Lsa] = []
+  for external_index in 0..<external_values.length() {
+    match
+      multarea_lsa_from_json(external_values[external_index], external_index) {
+      Ok(lsa) =>
+        if lsa.header.ls_type == @lsa.LsaType::AsExternal {
+          externals.push(lsa)
+        } else {
+          return Err(
+            prefix +
+            ".externals[" +
+            external_index.to_string() +
+            "] must have type 'as_external'",
+          )
+        }
+      Err(message) => return Err(prefix + ".externals: " + message)
+    }
+  }
+  let range_values = match required_array(object, "ranges") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let ranges : Array[@spf.AreaRange] = []
+  for range_index in 0..<range_values.length() {
+    match multarea_range_from_json(range_values[range_index], range_index) {
+      Ok(range) => ranges.push(range)
+      Err(message) => return Err(prefix + ".ranges: " + message)
+    }
+  }
+  Ok({ area_id, db, externals, ranges, })
+}
+
+///|
+fn multarea_range_from_json(
+  value : Json,
+  index : Int32,
+) -> Result[@spf.AreaRange, String] {
+  let prefix = "range[" + index.to_string() + "]"
+  let object = match value {
+    Object(fields) => fields
+    _ => return Err(prefix + " must be an object")
+  }
+  let range_prefix = match id_field(object, "prefix") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let mask = match id_field(object, "mask") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let active = match object.get("active") {
+    Some(True) => true
+    Some(False) => false
+    Some(_) => return Err(prefix + ": active must be a boolean")
+    None => return Err(prefix + ": missing active")
+  }
+  Ok({ prefix: range_prefix, mask, active, })
+}
+
+///|
+fn multarea_lsa_from_json(
+  value : Json,
+  index : Int32,
+) -> Result[@lsa.Lsa, String] {
+  let object = match value {
+    Object(fields) => fields
+    _ => return Err("lsas[" + index.to_string() + "] must be an object")
+  }
+  let type_name = match required_string(object, "type") {
+    Ok(value) => value
+    Err(message) => return Err("lsas[" + index.to_string() + "]: " + message)
+  }
+  match type_name {
+    "router" | "network" => lsa_from_json(value, index)
+    "summary_ip" | "summary_asbr" | "as_external" =>
+      multarea_extended_lsa(object, index, type_name)
+    _ =>
+      Err(
+        "lsas[" + index.to_string() + "]: unsupported type '" + type_name + "'",
+      )
+  }
+}
+
+///|
+fn multarea_extended_lsa(
+  object : Map[String, Json],
+  index : Int32,
+  type_name : String,
+) -> Result[@lsa.Lsa, String] {
+  let prefix = "lsas[" + index.to_string() + "]"
+  let lsid = match id_field(object, "lsid") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let adv = match id_field(object, "adv") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let mask = match id_field(object, "mask") {
+    Ok(value) => value
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let metric = match object.get("metric") {
+    Some(Number(value, ..)) => value.to_int()
+    _ => return Err(prefix + ": metric must be a number")
+  }
+  let sequence = match object.get("seq") {
+    Some(String(text)) =>
+      match parse_int64(text) {
+        Some(value) => value
+        None => return Err(prefix + ": seq is not an integer")
+      }
+    Some(_) => return Err(prefix + ": seq must be a string")
+    None => 0x80000001L
+  }
+  let type_code = match type_name {
+    "summary_ip" => 3
+    "summary_asbr" => 4
+    _ => 5
+  }
+  let header = @lsa.LsaHeader::{
+    ls_age: optional_int(object, "age", 1),
+    options: optional_int(object, "options", 2),
+    ls_type: @lsa.LsaType::from_code(type_code),
+    link_state_id: lsid,
+    advertising_router: adv,
+    sequence,
+    checksum: 0,
+    length: 20,
+  }
+  if type_name == "as_external" {
+    let forwarding_address = match id_field(object, "forwarding_address") {
+      Ok(value) => value
+      Err(message) => return Err(prefix + ": " + message)
+    }
+    let external_route_tag = match object.get("external_route_tag") {
+      Some(Number(value, ..)) => value.to_int64()
+      Some(_) => return Err(prefix + ": external_route_tag must be a number")
+      None => 0L
+    }
+    Ok({
+      header,
+      body: @lsa.LsaBody::AsExternal({
+        network_mask: mask,
+        e_bit: flag(object, "e"),
+        metric,
+        forwarding_address,
+        external_route_tag,
+        tos_blocks: [],
+      }),
+    })
+  } else {
+    Ok({
+      header,
+      body: @lsa.LsaBody::Summary({
+        network_mask: mask,
+        metric,
+        tos_blocks: [],
+      }),
+    })
+  }
+}

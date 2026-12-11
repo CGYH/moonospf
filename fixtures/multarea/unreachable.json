@@ -1,0 +1,25 @@
+[
+  {
+    "case_id":"multarea-summary-with-unreachable-abr-is-ignored",
+    "category":"multarea_invalid", "kind":"multarea",
+    "source":{"kind":"constructed","rfc":"2328 section 16.2 step 4"},
+    "derivation":"按 RFC 2328 §16.2 步骤 4 构造：摘要发布 ABR 无区域内路由，因此摘要不产生域间路由，非 RFC 示例。",
+    "root":"1.1.1.1","rfc1583_compatible":true,
+    "areas":[{"area_id":"0.0.0.1","externals":[],"ranges":[],"lsas":[
+      {"type":"router","lsid":"1.1.1.1","adv":"1.1.1.1","links":[]},
+      {"type":"summary_ip","lsid":"172.16.0.0","adv":"2.2.2.2","mask":"255.255.255.0","metric":5}
+    ]}],
+    "expect":{"routes":[]}
+  },
+  {
+    "case_id":"multarea-external-with-unreachable-asbr-is-ignored",
+    "category":"multarea_external", "kind":"multarea",
+    "source":{"kind":"constructed","rfc":"2328 section 16.4 step 3"},
+    "derivation":"按 RFC 2328 §16.4 步骤 3 构造：ASBR 不可达时外部路由不能建立，非 RFC 示例。",
+    "root":"1.1.1.1","rfc1583_compatible":true,
+    "areas":[{"area_id":"0.0.0.1","ranges":[],"lsas":[{"type":"router","lsid":"1.1.1.1","adv":"1.1.1.1","links":[]}],"externals":[
+      {"type":"as_external","lsid":"198.51.100.0","adv":"6.6.6.6","mask":"255.255.255.0","metric":8,"e":false,"forwarding_address":"0.0.0.0"}
+    ]}],
+    "expect":{"routes":[]}
+  }
+]

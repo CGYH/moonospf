@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/spf_fixture"
+
+import {
+  "CGYH/moonospf/src/lsdb",
+  "CGYH/moonospf/src/spf",
+}
+
+// Values
+pub fn parse_multarea_fixture(String) -> Result[(Array[@spf.AreaInput], Int64, Bool), String]
+
+pub fn parse_spf_fixture(String) -> Result[(@lsdb.Lsdb, Int64), String]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,35 @@
+{
+  "case_id": "spf-ecmp-complete-paths",
+  "category": "spf",
+  "root": "1.1.1.1",
+  "derivation": "按 RFC 2328 §16.8 构造两条等距并行点到点链路，非 RFC 原文示例",
+  "lsas": [
+    {
+      "type": "router",
+      "lsid": "1.1.1.1",
+      "adv": "1.1.1.1",
+      "links": [
+        {"kind": "point_to_point", "id": "2.2.2.2", "data": "10.0.0.1", "metric": 10},
+        {"kind": "point_to_point", "id": "2.2.2.2", "data": "10.0.0.17", "metric": 10}
+      ]
+    },
+    {
+      "type": "router",
+      "lsid": "2.2.2.2",
+      "adv": "2.2.2.2",
+      "flags": {"e": true},
+      "links": [
+        {"kind": "point_to_point", "id": "1.1.1.1", "data": "10.0.0.2", "metric": 10}
+      ]
+    }
+  ],
+  "expect": {
+    "routes": [
+      {"destination_kind": "router", "destination": "2.2.2.2", "cost": 10}
+    ],
+    "paths": [
+      {"interface": "10.0.0.1", "advertising_router": "2.2.2.2"},
+      {"interface": "10.0.0.17", "advertising_router": "2.2.2.2"}
+    ]
+  }
+}
