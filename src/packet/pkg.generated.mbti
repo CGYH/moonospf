@@ -1,0 +1,110 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/packet"
+
+import {
+  "CGYH/moonospf/src/bytes",
+  "CGYH/moonospf/src/lsa",
+}
+
+// Values
+pub fn cryptographic_fields(Bytes) -> CryptographicFields raise @bytes.OspfError
+
+pub fn decode_packet(Bytes, @lsa.DecodeOptions) -> Packet raise @bytes.OspfError
+
+pub fn encode_packet(Packet) -> Bytes raise @bytes.OspfError
+
+pub fn validate_auth_fields(Int32, Bytes) -> Unit raise @bytes.OspfError
+
+pub fn verify_offline_authentication(Bytes, Int32, Bytes, Int64) -> AuthVerdict raise @bytes.OspfError
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum AuthType {
+  NullAuth
+  SimplePassword
+  Cryptographic
+}
+pub fn AuthType::code(Self) -> Int32
+pub fn AuthType::from_code(Int32) -> Self raise @bytes.OspfError
+
+pub(all) enum AuthVerdict {
+  Authenticated
+  Rejected(String)
+  CryptographicUnverified(String)
+}
+
+pub(all) struct CryptographicFields {
+  key_id : Int32
+  auth_data_len : Int32
+  sequence : Int64
+}
+
+pub(all) struct DatabaseDescriptionPacket {
+  interface_mtu : Int32
+  options : Int32
+  i_bit : Bool
+  m_bit : Bool
+  ms_bit : Bool
+  dd_sequence : Int64
+  lsa_headers : Array[@lsa.LsaHeader]
+}
+
+pub(all) struct HelloPacket {
+  network_mask : Int64
+  hello_interval : Int32
+  options : Int32
+  router_priority : Int32
+  router_dead_interval : Int64
+  designated_router : Int64
+  backup_designated_router : Int64
+  neighbors : Array[Int64]
+}
+
+pub(all) struct LinkStateRequest {
+  ls_type : Int64
+  link_state_id : Int64
+  advertising_router : Int64
+}
+
+pub(all) struct LinkStateUpdatePacket {
+  lsa_count : Int64
+  lsas : Array[@lsa.Lsa]
+}
+
+pub(all) enum Packet {
+  Hello(PacketHeader, HelloPacket)
+  DatabaseDescription(PacketHeader, DatabaseDescriptionPacket)
+  LinkStateRequest(PacketHeader, Array[LinkStateRequest])
+  LinkStateUpdate(PacketHeader, LinkStateUpdatePacket)
+  LinkStateAck(PacketHeader, Array[@lsa.LsaHeader])
+}
+pub fn Packet::header(Self) -> PacketHeader
+pub fn Packet::type_name(Self) -> String
+
+pub(all) struct PacketHeader {
+  version : Int32
+  packet_type : PacketType
+  packet_length : Int32
+  router_id : Int64
+  area_id : Int64
+  checksum : Int32
+  auth_type : Int32
+  authentication : Bytes
+}
+
+pub(all) enum PacketType {
+  Hello
+  DatabaseDescription
+  LinkStateRequest
+  LinkStateUpdate
+  LinkStateAck
+}
+pub fn PacketType::code(Self) -> Int32
+pub fn PacketType::from_code(Int32) -> Self?
+pub fn PacketType::name(Self) -> String
+
+// Type aliases
+
+// Traits

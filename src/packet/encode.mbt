@@ -1,0 +1,89 @@
+///|
+/// Encodes a complete OSPF PDU. The packet length and checksum are recomputed,
+/// so callers may leave both as zero in the input value.
+///
+/// Authentication type 2 (cryptographic) is left with a zero checksum because
+/// RFC 2328 appendix D excludes that field from the checksum for AuType 2; P0
+/// only round-trips the field and does not verify keys.
+pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
+  let header = packet.header()
+  validate_auth_fields(header.auth_type, header.authentication)
+  let writer = @bytes.ByteWriter::new()
+  writer.u8(2)
+  writer.u8(header.packet_type.code())
+  writer.u16(0) // length placeholder
+  writer.u32(header.router_id)
+  writer.u32(header.area_id)
+  writer.u16(0) // checksum placeholder
+  writer.u16(header.auth_type)
+  writer.bytes(header.authentication)
+  match packet {
+    Hello(_, hello) => {
+      writer.u32(hello.network_mask)
+      writer.u16(hello.hello_interval)
+      writer.u8(hello.options)
+      writer.u8(hello.router_priority)
+      writer.u32(hello.router_dead_interval)
+      writer.u32(hello.designated_router)
+      writer.u32(hello.backup_designated_router)
+      for neighbor in hello.neighbors {
+        writer.u32(neighbor)
+      }
+    }
+    DatabaseDescription(_, dd) => {
+      writer.u16(dd.interface_mtu)
+      writer.u8(dd.options)
+      let flags = (if dd.i_bit { 0x04 } else { 0 }) +
+        (if dd.m_bit { 0x02 } else { 0 }) +
+        (if dd.ms_bit { 0x01 } else { 0 })
+      writer.u8(flags)
+      writer.u32(dd.dd_sequence)
+      for lsa_header in dd.lsa_headers {
+        write_lsa_header(writer, lsa_header)
+      }
+    }
+    LinkStateRequest(_, requests) =>
+      for request in requests {
+        writer.u32(request.ls_type)
+        writer.u32(request.link_state_id)
+        writer.u32(request.advertising_router)
+      }
+    LinkStateUpdate(_, update) => {
+      writer.u32(update.lsas.length().to_int64())
+      for lsa in update.lsas {
+        writer.bytes(@lsa.encode_lsa(lsa))
+      }
+    }
+    LinkStateAck(_, headers) =>
+      for lsa_header in headers {
+        write_lsa_header(writer, lsa_header)
+      }
+  }
+  let length = writer.length()
+  writer.patch_u16(2, length)
+  let bytes = writer.to_bytes()
+  if header.auth_type != 2 {
+    let checksum = @checksum.compute_packet_checksum(bytes)
+    let patched = @bytes.ByteWriter::new()
+    patched.bytes(bytes)
+    patched.patch_u16(12, checksum)
+    patched.to_bytes()
+  } else {
+    bytes
+  }
+}
+
+///|
+fn write_lsa_header(
+  writer : @bytes.ByteWriter,
+  header : @lsa.LsaHeader,
+) -> Unit {
+  writer.u16(header.ls_age)
+  writer.u8(header.options)
+  writer.u8(header.ls_type.code())
+  writer.u32(header.link_state_id)
+  writer.u32(header.advertising_router)
+  writer.u32(header.sequence)
+  writer.u16(header.checksum)
+  writer.u16(header.length)
+}
