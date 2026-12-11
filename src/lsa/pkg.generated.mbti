@@ -1,0 +1,135 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/lsa"
+
+import {
+  "CGYH/moonospf/src/bytes",
+}
+
+// Values
+pub const OPTIONS_ASSIGNED_MASK : Int32 = 0x3e
+
+pub fn decode_lsa(Bytes, DecodeOptions) -> Lsa raise @bytes.OspfError
+
+pub fn decode_lsa_header(@bytes.ByteReader) -> LsaHeader raise @bytes.OspfError
+
+pub fn encode_lsa(Lsa) -> Bytes
+
+pub fn encode_lsa_body(LsaBody) -> Bytes
+
+pub fn router_link_kind_name(RouterLinkKind) -> String
+
+pub fn validate_hello_options(Options, Options) -> Array[String]
+
+pub fn validate_lsa_options(Lsa, Bool) -> Array[String]
+
+// Errors
+
+// Types and methods
+pub(all) struct AsExternalLsa {
+  network_mask : Int64
+  e_bit : Bool
+  metric : Int32
+  forwarding_address : Int64
+  external_route_tag : Int64
+  tos_blocks : Array[Bytes]
+}
+
+pub(all) struct DecodeOptions {
+  strict_length : Bool
+  verify_checksum : Bool
+}
+pub fn DecodeOptions::lenient() -> Self
+pub fn DecodeOptions::strict() -> Self
+
+pub(all) struct Lsa {
+  header : LsaHeader
+  body : LsaBody
+}
+
+pub(all) enum LsaBody {
+  Router(RouterLsa)
+  Network(NetworkLsa)
+  Summary(SummaryLsa)
+  AsExternal(AsExternalLsa)
+  Unknown(Bytes)
+}
+pub fn LsaBody::reencode_for_comparison(Self) -> Bytes
+
+pub(all) struct LsaHeader {
+  ls_age : Int32
+  options : Int32
+  ls_type : LsaType
+  link_state_id : Int64
+  advertising_router : Int64
+  sequence : Int64
+  checksum : Int32
+  length : Int32
+}
+pub fn LsaHeader::key(Self) -> String
+pub fn LsaHeader::options(Self) -> Options raise @bytes.OspfError
+
+#derive(Eq)
+pub(all) enum LsaType {
+  Router
+  Network
+  SummaryIp
+  SummaryAsbr
+  AsExternal
+  Other(Int32)
+}
+pub fn LsaType::code(Self) -> Int32
+pub fn LsaType::from_code(Int32) -> Self
+pub fn LsaType::name(Self) -> String
+
+pub(all) struct NetworkLsa {
+  network_mask : Int64
+  attached_routers : Array[Int64]
+}
+
+pub(all) struct Options {
+  dc : Bool
+  ea : Bool
+  np : Bool
+  mc : Bool
+  e : Bool
+  unassigned : Int32
+}
+pub fn Options::decode(Int32) -> Self raise @bytes.OspfError
+pub fn Options::diagnostics(Self) -> Array[String]
+pub fn Options::encode(Self) -> Int32
+pub fn Options::for_origination(Self) -> Self
+
+pub(all) struct RouterLink {
+  link_id : Int64
+  link_data : Int64
+  kind : RouterLinkKind
+  metric : Int32
+  tos_blocks : Array[Bytes]
+}
+
+#derive(Eq)
+pub(all) enum RouterLinkKind {
+  PointToPoint
+  TransitNetwork
+  StubNetwork
+  VirtualLink
+}
+pub fn RouterLinkKind::code(Self) -> Int32
+pub fn RouterLinkKind::from_code(Int32) -> Self?
+
+pub(all) struct RouterLsa {
+  v_bit : Bool
+  e_bit : Bool
+  b_bit : Bool
+  links : Array[RouterLink]
+}
+
+pub(all) struct SummaryLsa {
+  network_mask : Int64
+  metric : Int32
+  tos_blocks : Array[Bytes]
+}
+
+// Type aliases
+
+// Traits
