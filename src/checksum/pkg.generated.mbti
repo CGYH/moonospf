@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/checksum"
+
+import {
+  "CGYH/moonospf/src/bytes",
+}
+
+// Values
+pub fn compute_lsa_checksum(Bytes) -> Int32 raise @bytes.OspfError
+
+pub fn compute_packet_checksum(Bytes) -> Int32
+
+pub fn fletcher_checksum(Bytes) -> Int32
+
+pub fn internet_checksum(Bytes) -> Int32
+
+pub fn lsa_stored_checksum(Bytes) -> Int32?
+
+pub fn replace_authentication_for_test(Bytes, Bytes) -> Bytes
+
+pub fn verify_lsa_checksum(Bytes) -> Bool raise @bytes.OspfError
+
+pub fn verify_packet_checksum(Bytes) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
