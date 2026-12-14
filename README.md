@@ -18,15 +18,17 @@ IETF 一致性测试，**不是** RFC 2328 全量实现，也不承诺后续开�
 | 报文 | 公共包头 + Hello / DD / LSR / LSU / LSAck | §A.3.1–§A.3.6 |
 | LSA | LSA 头 + Router / Network / Summary(3,4) / AS-external(5) | §A.4.1–§A.4.5 |
 | 校验 | Internet checksum + Fletcher checksum | §A.3.1、§12.1.7 |
-| SPF | 单区域两阶段 Dijkstra + 下一跳 | §16.1、§16.1.1 |
-| LSDB | 按 (type, LSID, adv) 身份存取、MaxAge 过滤 | §12.1、§B |
+| 单区域 SPF | 两阶段 Dijkstra、transit 网络条目、下一跳、完整 ECMP | §16.1、§16.1.1、§16.8 |
+| 多区域路由 | inter-area、transit 摘要改善、AS-external E1/E2/FA、目的粒度增量更新 | §16.2–§16.6 |
+| LSDB | 按 (type, LSID, adv) 身份存取、MaxAge 过滤、新旧判定与安装 | §12.1、§13.1–§13.2、§B |
+| 离线认证 | Null / Simple password 检查；Cryptographic 字段与重放窗口（不含 MD5） | §D.1–§D.5 |
 
 ## 安装
 
 作为依赖使用（mooncakes 发布后）：
 
 ```bash
-moon add CGYH/moonospf@0.1.3
+moon add CGYH/moonospf@0.1.7
 ```
 
 本地开发：
@@ -75,6 +77,15 @@ moon run cmd/moonospf --target native -- decode-hex \
 moon run cmd/moonospf --target native -- spf fixtures/spf/four-node.json
 ```
 
+### 计算多区域路由
+
+```bash
+moon run cmd/moonospf --target native -- multarea fixtures/multarea/interarea-ecmp.json
+```
+
+输出 inter-area ECMP 的完整路径三元组；输入、实跑结果和成本对照见
+[多区域案例](docs/examples/representative-cases.md#案例四多区域-ecmp162--168)。
+
 ### 跑验收
 
 ```bash
@@ -82,7 +93,7 @@ moon run cmd/moonospf --target native -- acceptance --out docs/acceptance-report
 moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
 ```
 
-`--check` 对已存报告做逐字节比对，检测漂移。
+`--check` 对已存报告做逐字节比对；不一致或无法读取报告时退出码非零。
 
 ### 在代码里调用
 
@@ -104,12 +115,13 @@ match @bytes.from_hex(hex) {
 
 ## 最小示例
 
-`docs/examples/representative-cases.md` 含三个可直接复现的案例（Hello、Router-LSA 往返、
-四节点 SPF），每个都有标准 §、输入要点与结论输出。
+`docs/examples/representative-cases.md` 含四个可直接复现的案例（Hello、Router-LSA 往返、
+四节点 SPF、多区域 ECMP），每个都有标准 §、输入要点与结论输出。
+fixture 的来源、提取和再生成核验见 [fixture 复现说明](docs/fixtures.md)。
 
 ## 测试与验收
 
-- 单元测试：`moon test --target all`，四目标各 73 项。
+- 单元测试：`moon test --target all`，四目标各 74 项。
 - 验收：66 项 fixture，**pass 64 / fail 0 / na 1 / out_of_scope 1**；
   原始报告 `docs/acceptance-report.json`，口径说明 `docs/acceptance.md`。
   `na` 是 DD 主从协商报文级占位（不属于本工具能力范围，如实记录不计通过），

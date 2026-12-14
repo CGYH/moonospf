@@ -39,4 +39,5 @@ jobs:
         run: |
           moon run cmd/moonospf --target native -- decode-hex 0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000
           moon run cmd/moonospf --target native -- spf fixtures/spf/four-node.json
+          moon run cmd/moonospf --target native -- multarea fixtures/multarea/interarea-ecmp.json
           moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json

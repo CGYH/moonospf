@@ -31,3 +31,52 @@ test "error envelope carries a stable code and field" {
   assert_true(json.contains("\"code\":\"invalid_value\""))
   assert_true(json.contains("\"field\":\"packet.version\""))
 }
+
+///|
+test "multi-area JSON preserves deterministic ECMP path tuples" {
+  let table : @spf.RouteTable = {
+    root: 0x01010101L,
+    areas: [],
+    rfc1583_compatible: true,
+    routes: [
+      {
+        destination_kind: @spf.RouteKind::RouteNetwork,
+        destination_id: 0xac100000L,
+        mask: 0xffffff00L,
+        path_type: @spf.PathType::InterArea,
+        cost: 15,
+        type2_cost: 0,
+        area_id: 0,
+        advertising_router: 0x02020202L,
+        equal_paths: [
+          {
+            next_hop: { interface: 0x0a000001L, next_router: 0, },
+            advertising_router: 0x02020202L,
+            area_id: 0,
+          },
+          {
+            next_hop: { interface: 0x0a000101L, next_router: 0, },
+            advertising_router: 0x03030303L,
+            area_id: 0,
+          },
+        ],
+        lsa_origin: "",
+      },
+    ],
+    internal: [],
+    dijkstra_runs: 1,
+    summary_examined: 2,
+    external_examined: 0,
+    incremental_action: "",
+  }
+  let first = multarea_json(table)
+  let second = multarea_json(table)
+  assert_eq(first, second)
+  assert_true(first.contains("\"destination\":\"172.16.0.0\""))
+  assert_true(first.contains("\"cost\":15"))
+  let two = "\"advertising_router\":\"2.2.2.2\",\"area_id\":\"0.0.0.0\""
+  let three = "\"advertising_router\":\"3.3.3.3\",\"area_id\":\"0.0.0.0\""
+  assert_true(first.contains(two))
+  assert_true(first.contains(three))
+  assert_true(first.find(two).unwrap() < first.find(three).unwrap())
+}

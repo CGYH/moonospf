@@ -1,7 +1,8 @@
 # moonospf 规格基线（spec.md）
 
-> 版本 v0.1-draft（2026-12-09，第零步产出，待用户确认后冻结）。
-> 冻结后施工期间不修改；新增需求走用户确认 + 版本号递增。
+> 历史设计基线：v0.1-draft（2026-12-09），记录初始 P0 范围，不代表当前能力。
+> 当前能力和范围以 [../CONFORMANCE.md](../CONFORMANCE.md) 与
+> [compliance.md](compliance.md) 为准；实际测试结果见 [acceptance.md](acceptance.md)。
 > 标准依据：RFC 2328（OSPF Version 2, April 1998）。所有 § 号已按原文核实，
 > **正文中不出现未经核实的节号。**
 

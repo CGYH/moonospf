@@ -4,7 +4,8 @@
 /// Subcommands:
 ///   decode-hex <hex>          decode one PDU from a hex string
 ///   decode-packet <file>      decode one PDU from a binary file
-///   spf <fixture.json>        compute SPF from a JSON LSDB fixture
+///   spf <fixture.json>        compute single-area SPF from a JSON LSDB fixture
+///   multarea <fixture.json>   compute a multi-area routing table
 ///   acceptance [--out path] [--check path]
 ///
 /// All output is deterministic JSON on stdout; errors go to stderr with a
@@ -13,7 +14,7 @@ fn main {
   let args = @env.args()
   if args.length() < 2 {
     usage()
-    return
+    @env.exit(2)
   }
   let command = args[1]
   match command {
@@ -35,6 +36,12 @@ fn main {
       } else {
         run_spf(args[2])
       }
+    "multarea" =>
+      if args.length() < 3 {
+        fail_usage("multarea requires a fixture path")
+      } else {
+        run_multarea(args[2])
+      }
     "acceptance" => run_acceptance(args)
     _ => fail_usage("unknown command: " + command)
   }
@@ -46,6 +53,7 @@ fn usage() -> Unit {
   println("  decode-hex <hex>")
   println("  decode-packet <file>")
   println("  spf <fixture.json>")
+  println("  multarea <fixture.json>")
   println("  acceptance [--out <path>] [--check <path>]")
 }
 
@@ -53,12 +61,16 @@ fn usage() -> Unit {
 fn fail_usage(message : String) -> Unit {
   eprintln("error: " + message)
   usage()
+  @env.exit(2)
 }
 
 ///|
 fn run_decode_hex(hex : String) -> Unit {
   match @bytes.from_hex(hex) {
-    None => eprintln("error: malformed hex input")
+    None => {
+      eprintln("error: malformed hex input")
+      @env.exit(1)
+    }
     Some(bytes) => {
       let result = Ok(
         @packet.decode_packet(bytes, @lsa.DecodeOptions::strict()),
@@ -74,7 +86,10 @@ fn run_decode_hex(hex : String) -> Unit {
 async fn run_decode_file(path : String) -> Unit {
   let bytes = Some(@fs.read_binary(path)) catch { _ => None }
   match bytes {
-    None => eprintln("error: cannot read " + path)
+    None => {
+      eprintln("error: cannot read " + path)
+      @env.exit(1)
+    }
     Some(bytes) => {
       let result = Ok(
         @packet.decode_packet(bytes, @lsa.DecodeOptions::strict()),
@@ -90,10 +105,16 @@ async fn run_decode_file(path : String) -> Unit {
 async fn run_spf(path : String) -> Unit {
   let text = Some(@fs.read_text(path)) catch { _ => None }
   match text {
-    None => eprintln("error: cannot read " + path)
+    None => {
+      eprintln("error: cannot read " + path)
+      @env.exit(1)
+    }
     Some(text) =>
       match @spf_fixture.parse_spf_fixture(text) {
-        Err(message) => eprintln("error: " + message)
+        Err(message) => {
+          eprintln("error: " + message)
+          @env.exit(1)
+        }
         Ok((db, root)) => {
           let result = Ok(@spf.compute_spf(db, root, fn(_root, _peer) { 0L })) catch {
             error => Err(error)
@@ -109,6 +130,46 @@ async fn run_spf(path : String) -> Unit {
                 @json.json_escape(error.field_name()) +
                 "}}",
               )
+              @env.exit(1)
+            }
+          }
+        }
+      }
+  }
+}
+
+///|
+async fn run_multarea(path : String) -> Unit {
+  let text = Some(@fs.read_text(path)) catch { _ => None }
+  match text {
+    None => {
+      eprintln("error: cannot read " + path)
+      @env.exit(1)
+    }
+    Some(text) =>
+      match @spf_fixture.parse_multarea_fixture(text) {
+        Err(message) => {
+          eprintln("error: " + message)
+          @env.exit(1)
+        }
+        Ok((areas, root, compatible)) => {
+          let result = Ok(
+            @spf.RouteTable::compute(areas, root, compatible, fn(_r, _p) { 0L }),
+          ) catch {
+            error => Err(error)
+          }
+          match result {
+            Ok(table) => println(@report.multarea_json(table))
+            Err(error) => {
+              eprintln("error: " + error.message())
+              println(
+                "{\"ok\":false,\"error\":{\"code\":" +
+                @json.json_escape(error.code()) +
+                ",\"field\":" +
+                @json.json_escape(error.field_name()) +
+                "}}",
+              )
+              @env.exit(1)
             }
           }
         }
@@ -130,7 +191,7 @@ async fn run_acceptance(args : Array[String]) -> Unit {
       index = index + 2
     } else {
       eprintln("error: unknown acceptance argument: " + args[index])
-      return
+      @env.exit(2)
     }
   }
   let report = @acceptance.run_all_files(load_fixtures("fixtures"))
@@ -141,7 +202,10 @@ async fn run_acceptance(args : Array[String]) -> Unit {
         @fs.write_text(path, json)
         println(json)
       } catch {
-        _ => eprintln("error: cannot write " + path)
+        _ => {
+          eprintln("error: cannot write " + path)
+          @env.exit(1)
+        }
       }
     None => println(json)
   }
@@ -155,8 +219,12 @@ async fn run_acceptance(args : Array[String]) -> Unit {
           } else {
             eprintln("check: report differs from " + path)
             println("{\"check\":\"drift\"}")
+            @env.exit(1)
           }
-        None => eprintln("check: cannot read " + path)
+        None => {
+          eprintln("check: cannot read " + path)
+          @env.exit(1)
+        }
       }
     }
     None => ()

@@ -300,6 +300,42 @@ fn route_paths_json(paths : Array[@spf.RoutePath]) -> String {
 }
 
 ///|
+/// Renders a multi-area routing table as deterministic JSON. Paths preserve
+/// each next hop together with its Advertising Router and associated area.
+pub fn multarea_json(table : @spf.RouteTable) -> String {
+  let routes : Array[String] = []
+  for route in table.routes {
+    routes.push(
+      object([
+        ("destination_kind", @json.json_escape(route.destination_kind.name())),
+        (
+          "destination",
+          @json.json_escape(@bytes.dotted_quad(route.destination_id)),
+        ),
+        ("mask", @json.json_escape(@bytes.dotted_quad(route.mask))),
+        ("path_type", @json.json_escape(route.path_type.name())),
+        ("cost", route.cost.to_string()),
+        ("type2_cost", route.type2_cost.to_string()),
+        ("area_id", @json.json_escape(@bytes.dotted_quad(route.area_id))),
+        ("paths", route_paths_json(route.equal_paths)),
+      ]),
+    )
+  }
+  object([
+    ("root", @json.json_escape(@bytes.dotted_quad(table.root))),
+    (
+      "rfc1583_compatible",
+      if table.rfc1583_compatible {
+        "true"
+      } else {
+        "false"
+      },
+    ),
+    ("routes", "[" + routes.join(",") + "]"),
+  ])
+}
+
+///|
 fn next_hops_json(hops : Array[@spf.NextHop]) -> String {
   let items : Array[String] = []
   for hop in hops {

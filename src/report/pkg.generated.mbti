@@ -15,6 +15,8 @@ pub fn lsa_header_json(@lsa.LsaHeader) -> String
 
 pub fn lsa_json(@lsa.Lsa) -> String
 
+pub fn multarea_json(@spf.RouteTable) -> String
+
 pub fn packet_json(@packet.Packet) -> String
 
 pub fn spf_json(@spf.SpfResult) -> String

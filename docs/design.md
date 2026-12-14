@@ -1,7 +1,9 @@
 # moonospf 设计基线（design.md）
 
-> 版本 v0.1-draft（2026-12-09，第零步产出，待用户确认后冻结）。
-> 与 spec.md 对应；施工期间不修改。
+> 历史设计基线：v0.1-draft（2026-12-09），记录初始 P0 架构，不代表当前完整结构。
+> 当前能力见 [../CONFORMANCE.md](../CONFORMANCE.md) 与 [compliance.md](compliance.md)；
+> 多区域计算由 `src/spf/multarea.mbt` 实现，fixture 复现说明见
+> [fixtures.md](fixtures.md)。
 
 ## 1. 总体架构
 

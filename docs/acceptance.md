@@ -209,3 +209,48 @@ fixture 来源与派生（全部在文件内 `source`/`derivation` 字段声明�
 - CI：`.github/workflows/ci.yml` 四目标矩阵 + `moon update` +
   工具链下限断言（复用 moonconf 验证过的 `install-toolchain.sh`）。
   本阶段已先在 `.gitignore` 里补齐规则。
+
+## 阶段 12：验收复现与多区域示例（2026-12-14）
+
+执行环境：Windows，工具链与阶段 1 相同（`moonc v1.0.0-rc1+3c0520448`）。
+仓库根目录为本轮迁移后的 `public/`。以下结果均为本阶段重新执行，未引用旧测试输出代替。
+
+| 命令 | 实测结果 |
+|---|---|
+| `moon update` | 成功 |
+| `moon build --target native / js / wasm / wasm-gc` | 四目标分别执行成功 |
+| `moon fmt --check` | 通过 |
+| `moon check --target all --deny-warn` | 通过，0 warnings |
+| `moon test --target all` | 四目标各 **74/74** 通过（新增 1 个多区域 JSON 投影测试） |
+| `acceptance --out docs/acceptance-report.json` | **total 66 / pass 64 / fail 0 / na 1 / out_of_scope 1** |
+| 连续两次 `acceptance --out` | 输出报告逐字节一致 |
+| `acceptance --check docs/acceptance-report.json` | `check: report matches`，退出码 0 |
+| `acceptance --check nonexistent.json` | 缺失报告明确报错，退出码 1 |
+| `multarea fixtures/multarea/interarea-ecmp.json` | 退出码 0，3 条路由；inter-area `172.16.0.0/24` 成本 15，保留 2 条完整路径 |
+| `multarea fixtures/multarea/unreachable.json` | 输入外层为数组而非单案例对象，解析报错，退出码 1 |
+
+新增 `multarea <fixture.json>` CLI 只复用现有多区域 fixture 解析和 `RouteTable` 计算，
+输出根、RFC 1583 兼容标志和完整路径三元组；不增加路由协议范围。新增 JSON 投影
+四目标测试验证确定性、inter-area 成本及两条路径的 Advertising Router 顺序绑定。
+CI 的 native smoke 增加该命令；CLI 文件、参数、计算及报告漂移错误改为非零退出码，
+与既有注释的进程契约一致。
+
+README 安装版本与 `moon.mod` 同步为 `0.1.7`，能力表补全多区域路由、LSDB 和离线认证
+口径。早期 spec/design 文件明确标为 P0 历史基线，不改写历史内容；当前能力仍以
+`CONFORMANCE.md` / `docs/compliance.md` 为准。三个代表案例已重新实跑，单区域输出
+补齐现行 `equal_paths` 字段；新增第四个多区域 ECMP 案例。
+
+fixture 复现核验（使用仓库外维护者留存的原始抓包，临时输出不进入 `public/`）：
+
+- `ospf.cap`：再提取 31 条，case ID、输入字节与预期均与入库 fixture 一致；
+- `ospf-md5.cap`：再提取 2 条，case ID、输入字节与预期均与入库 fixture 一致；
+- 两组 `source.file` 的维护者本地路径与入库历史路径不同，未要求文本逐字节一致；
+- 原始抓包及临时输出均未加入公开包；AuType=2 fixture 仍仅表示普通编解码往返，
+  **不包含认证尾部摘要验证**。
+
+复现命令、输入边界与派生说明见 `docs/fixtures.md`；多区域实际输出与成本对照见
+`docs/examples/representative-cases.md` 案例四。
+
+本阶段不实现 MD5 摘要，不新增邻居/DD 状态机、Flooding、真实同步、完整虚链路、
+NBMA/P2MP 运行态或真实设备互操作；最终 registry 与独立下载验证另行记录，
+不由本地门控替代。
