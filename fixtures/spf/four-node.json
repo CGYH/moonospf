@@ -87,17 +87,44 @@
       {
         "destination_kind": "router",
         "destination": "3.3.3.3",
-        "cost": 30
+        "cost": 30,
+        "mask": "0.0.0.0",
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "3.3.3.3",
+            "area_id": "0.0.0.0"
+          }
+        ]
       },
       {
         "destination_kind": "network",
         "destination": "10.0.1.0",
-        "cost": 30
+        "cost": 30,
+        "mask": "255.255.255.0",
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          }
+        ]
       },
       {
         "destination_kind": "network",
         "destination": "10.0.2.0",
-        "cost": 15
+        "cost": 15,
+        "mask": "255.255.255.0",
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          }
+        ]
       }
     ]
   }

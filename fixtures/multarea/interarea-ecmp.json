@@ -93,7 +93,15 @@
         "cost": 10,
         "type2_cost": 0,
         "area_id": "0.0.0.0",
-        "path_count": 1
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          }
+        ]
       },
       {
         "destination_kind": "router",
@@ -103,7 +111,15 @@
         "cost": 10,
         "type2_cost": 0,
         "area_id": "0.0.0.0",
-        "path_count": 1
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.1.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "3.3.3.3",
+            "area_id": "0.0.0.0"
+          }
+        ]
       },
       {
         "destination_kind": "network",
@@ -113,7 +129,21 @@
         "cost": 15,
         "type2_cost": 0,
         "area_id": "0.0.0.0",
-        "path_count": 2
+        "path_count": 2,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          },
+          {
+            "interface": "10.0.1.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "3.3.3.3",
+            "area_id": "0.0.0.0"
+          }
+        ]
       }
     ]
   }

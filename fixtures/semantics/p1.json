@@ -286,7 +286,15 @@
           "cost": 10,
           "type2_cost": 0,
           "area_id": "0.0.0.0",
-          "path_count": 1
+          "path_count": 1,
+          "paths": [
+            {
+              "interface": "10.0.0.1",
+              "next_router": "0.0.0.0",
+              "advertising_router": "2.2.2.2",
+              "area_id": "0.0.0.0"
+            }
+          ]
         },
         {
           "destination_kind": "network",
@@ -296,7 +304,15 @@
           "cost": 22,
           "type2_cost": 0,
           "area_id": "0.0.0.0",
-          "path_count": 1
+          "path_count": 1,
+          "paths": [
+            {
+              "interface": "10.0.0.1",
+              "next_router": "0.0.0.0",
+              "advertising_router": "2.2.2.2",
+              "area_id": "0.0.0.0"
+            }
+          ]
         },
         {
           "destination_kind": "network",
@@ -306,7 +322,15 @@
           "cost": 18,
           "type2_cost": 0,
           "area_id": "0.0.0.0",
-          "path_count": 1
+          "path_count": 1,
+          "paths": [
+            {
+              "interface": "10.0.0.1",
+              "next_router": "0.0.0.0",
+              "advertising_router": "2.2.2.2",
+              "area_id": "0.0.0.0"
+            }
+          ]
         },
         {
           "destination_kind": "network",
@@ -316,7 +340,15 @@
           "cost": 10,
           "type2_cost": 8,
           "area_id": "0.0.0.0",
-          "path_count": 1
+          "path_count": 1,
+          "paths": [
+            {
+              "interface": "10.0.0.1",
+              "next_router": "0.0.0.0",
+              "advertising_router": "2.2.2.2",
+              "area_id": "0.0.0.0"
+            }
+          ]
         },
         {
           "destination_kind": "network",
@@ -326,7 +358,15 @@
           "cost": 22,
           "type2_cost": 5,
           "area_id": "0.0.0.0",
-          "path_count": 1
+          "path_count": 1,
+          "paths": [
+            {
+              "interface": "10.0.0.1",
+              "next_router": "0.0.0.0",
+              "advertising_router": "2.2.2.2",
+              "area_id": "0.0.0.0"
+            }
+          ]
         }
       ]
     }

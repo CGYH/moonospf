@@ -1,7 +1,9 @@
 ///|
 fn run_options_case(object : Map[String, Json]) -> CaseStatus {
   let raw = match object.get("raw") {
-    Some(Number(value, ..)) => value.to_int()
+    Some(Number(value, ..)) if value >= 0.0 &&
+      value <= 65535.0 &&
+      value.to_int().to_double() == value => value.to_int()
     _ => return Fail("options.raw must be an integer")
   }
   let parsed = @lsa.Options::decode(raw) catch {
@@ -11,15 +13,19 @@ fn run_options_case(object : Map[String, Json]) -> CaseStatus {
     return Fail("Options did not round trip")
   }
   let expected_origination = match object.get("origination") {
-    Some(Number(value, ..)) => value.to_int()
-    _ => raw
+    Some(Number(value, ..)) if value >= 0.0 &&
+      value <= 65535.0 &&
+      value.to_int().to_double() == value => value.to_int()
+    _ => return Fail("invalid origination")
   }
   if parsed.for_origination().encode() != expected_origination {
     return Fail("origination did not clear unassigned bits")
   }
   let expected_diagnostics = match object.get("diagnostics") {
-    Some(Number(value, ..)) => value.to_int()
-    _ => 0
+    Some(Number(value, ..)) if value >= 0.0 &&
+      value <= 65535.0 &&
+      value.to_int().to_double() == value => value.to_int()
+    _ => return Fail("invalid diagnostics")
   }
   if parsed.diagnostics().length() != expected_diagnostics {
     Fail("Options diagnostic count differs")
@@ -75,12 +81,10 @@ fn run_lsdb_case(object : Map[String, Json]) -> CaseStatus {
       second.advertising_router,
     )
     .unwrap()
-  let expected_sequence = if label == "newer" {
-    second.sequence
-  } else {
-    first.sequence
-  }
-  if installed.header.sequence != expected_sequence {
+  let retained = if label == "newer" { second } else { first }
+  if installed.header.sequence != retained.sequence ||
+    installed.header.checksum != retained.checksum ||
+    installed.header.ls_age != retained.ls_age {
     Fail("installation retained the wrong instance")
   } else if label == "newer" && !(action is @lsdb.InstallAction::ReplacedNewer) {
     Fail("newer LSA was not installed")
@@ -101,17 +105,22 @@ fn lsa_header_from_acceptance(value : Json) -> @lsa.LsaHeader? {
         Some(String(text)) => parse_acceptance_u32(text)
         _ => None
       }
+      let age = acceptance_int(fields, "age")
+      let checksum = acceptance_int(fields, "checksum")
+      if age < 0 || age > 3600 || checksum <= 0 || sequence == Some(0x80000000L) {
+        return None
+      }
       match sequence {
         None => None
         Some(sequence) =>
           Some({
-            ls_age: acceptance_int(fields, "age"),
+            ls_age: age,
             options: 2,
             ls_type: @lsa.LsaType::Network,
             link_state_id: 0x01010101L,
             advertising_router: 0x02020202L,
             sequence,
-            checksum: acceptance_int(fields, "checksum"),
+            checksum,
             length: 24,
           })
       }
@@ -123,8 +132,10 @@ fn lsa_header_from_acceptance(value : Json) -> @lsa.LsaHeader? {
 ///|
 fn acceptance_int(fields : Map[String, Json], key : String) -> Int32 {
   match fields.get(key) {
-    Some(Number(value, ..)) => value.to_int()
-    _ => 0
+    Some(Number(value, ..)) if value >= 0.0 &&
+      value <= 65535.0 &&
+      value.to_int().to_double() == value => value.to_int()
+    _ => -1
   }
 }
 
@@ -140,6 +151,9 @@ fn parse_acceptance_u32(text : String) -> Int64? {
       return None
     }
     result = result * 10L + (code - 48).to_int64()
+    if result > 0xffffffffL {
+      return None
+    }
   }
   if result > 0xffffffffL {
     None
@@ -163,9 +177,15 @@ fn run_authentication_case(object : Map[String, Json]) -> CaseStatus {
     None => return Fail("authentication input is not hex")
   }
   let expected_type = acceptance_int(object, "expected_type")
+  if expected_type < 0 || expected_type > 2 {
+    return Fail("invalid expected_type")
+  }
   let previous = match object.get("previous_sequence") {
-    Some(Number(value, ..)) => value.to_int64()
-    _ => 0L
+    Some(Number(value, ..)) if value >= 0.0 &&
+      value <= 4294967295.0 &&
+      value.to_int64().to_double() == value => value.to_int64()
+    None => 0L
+    _ => return Fail("invalid previous_sequence")
   }
   let password = match object.get("password_hex") {
     Some(String(value)) =>

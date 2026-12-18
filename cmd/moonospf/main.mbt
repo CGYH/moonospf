@@ -19,25 +19,25 @@ fn main {
   let command = args[1]
   match command {
     "decode-hex" =>
-      if args.length() < 3 {
+      if args.length() != 3 {
         fail_usage("decode-hex requires a hex string")
       } else {
         run_decode_hex(args[2])
       }
     "decode-packet" =>
-      if args.length() < 3 {
+      if args.length() != 3 {
         fail_usage("decode-packet requires a file path")
       } else {
         run_decode_file(args[2])
       }
     "spf" =>
-      if args.length() < 3 {
+      if args.length() != 3 {
         fail_usage("spf requires a fixture path")
       } else {
         run_spf(args[2])
       }
     "multarea" =>
-      if args.length() < 3 {
+      if args.length() != 3 {
         fail_usage("multarea requires a fixture path")
       } else {
         run_multarea(args[2])
@@ -183,10 +183,12 @@ async fn run_acceptance(args : Array[String]) -> Unit {
   let mut check_path : String? = None
   let mut index = 2
   while index < args.length() {
-    if args[index] == "--out" && index + 1 < args.length() {
+    if args[index] == "--out" && out_path is None && index + 1 < args.length() {
       out_path = Some(args[index + 1])
       index = index + 2
-    } else if args[index] == "--check" && index + 1 < args.length() {
+    } else if args[index] == "--check" &&
+      check_path is None &&
+      index + 1 < args.length() {
       check_path = Some(args[index + 1])
       index = index + 2
     } else {
@@ -194,20 +196,25 @@ async fn run_acceptance(args : Array[String]) -> Unit {
       @env.exit(2)
     }
   }
+  if out_path is Some(_) && check_path is Some(_) {
+    fail_usage("acceptance --out and --check are separate operations")
+  }
   let report = @acceptance.run_all_files(load_fixtures("fixtures"))
   let json = @acceptance.report_json(report)
+  println(json)
+  if report.fail > 0 {
+    eprintln("error: " + report.fail.to_string() + " failed cases")
+    @env.exit(1)
+  }
   match out_path {
     Some(path) =>
-      try {
-        @fs.write_text(path, json)
-        println(json)
-      } catch {
+      @fs.write_text(path, json) catch {
         _ => {
           eprintln("error: cannot write " + path)
           @env.exit(1)
         }
       }
-    None => println(json)
+    None => ()
   }
   match check_path {
     Some(path) => {
@@ -218,7 +225,6 @@ async fn run_acceptance(args : Array[String]) -> Unit {
             eprintln("check: report matches " + path)
           } else {
             eprintln("check: report differs from " + path)
-            println("{\"check\":\"drift\"}")
             @env.exit(1)
           }
         None => {
@@ -237,7 +243,10 @@ async fn run_acceptance(args : Array[String]) -> Unit {
 async fn load_fixtures(dir : String) -> Array[(String, String)] {
   let result : Array[(String, String)] = []
   collect_fixtures(dir, result) catch {
-    _ => ()
+    error => {
+      eprintln("error: cannot collect fixtures: " + error.to_string())
+      @env.exit(1)
+    }
   }
   sort_entries(result)
   result
@@ -259,9 +268,7 @@ async fn collect_fixtures(
     } else {
       let kind = @fs.kind(path)
       if kind == @fs.FileKind::Directory {
-        collect_fixtures(path, result) catch {
-          _ => ()
-        }
+        collect_fixtures(path, result)
       }
     }
   }

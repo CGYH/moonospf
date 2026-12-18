@@ -133,6 +133,10 @@ fn check_multarea_routes(
         area_id,
       )
     }
+    let status = check_paths(entry, routes[index].equal_paths, index)
+    if status is Fail(_) {
+      return status
+    }
     let path_count = match multarea_expected_int(entry, "path_count", index) {
       Ok(value) => value
       Err(message) => return Fail(message)
@@ -175,7 +179,9 @@ fn multarea_expected_int(
   index : Int32,
 ) -> Result[Int32, String] {
   match object.get(key) {
-    Some(Number(value, ..)) => Ok(value.to_int())
+    Some(Number(value, ..)) if value >= 0.0 &&
+      value <= 2147483647.0 &&
+      value.to_int().to_double() == value => Ok(value.to_int())
     _ =>
       Err(
         "expect.routes[" +

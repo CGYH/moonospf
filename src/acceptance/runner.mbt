@@ -47,6 +47,9 @@ pub fn run_all_files(files : Array[(String, String)]) -> Report {
   for entry in files {
     run_fixture_file(entry.0, entry.1, cases)
   }
+  if cases.is_empty() {
+    cases.push(case_result("fixtures", "parse", Fail("no input fixtures")))
+  }
   summarize(cases)
 }
 
@@ -60,12 +63,7 @@ fn run_fixture_file(
   match parsed {
     None => {
       let message = "invalid JSON"
-      cases.push({
-        case_id: name,
-        category: "parse",
-        status: Fail(message),
-        detail: "",
-      })
+      cases.push(case_result(name, "parse", Fail(message)))
       return
     }
     Some(value) => {
@@ -75,12 +73,13 @@ fn run_fixture_file(
         _ => []
       }
       if entries.length() == 0 {
-        cases.push({
-          case_id: name,
-          category: "parse",
-          status: Fail("fixture root must be an object or array"),
-          detail: "",
-        })
+        cases.push(
+          case_result(
+            name,
+            "parse",
+            Fail("expected an object or nonempty array"),
+          ),
+        )
       }
       for entry in entries {
         evaluate_case(entry, cases)
@@ -90,86 +89,74 @@ fn run_fixture_file(
 }
 
 ///|
+fn case_result(
+  case_id : String,
+  category : String,
+  status : CaseStatus,
+) -> CaseResult {
+  let detail = match status {
+    Fail(message) | NotApplicable(message) | OutOfScope(message) => message
+    Pass => ""
+  }
+  { case_id, category, status, detail, }
+}
+
+///|
 fn evaluate_case(value : Json, cases : Array[CaseResult]) -> Unit {
   let object = match value {
     Object(fields) => fields
     _ => {
-      cases.push({
-        case_id: "?",
-        category: "parse",
-        status: Fail("case must be an object"),
-        detail: "",
-      })
+      cases.push(case_result("?", "parse", Fail("case must be an object")))
       return
     }
   }
-  let case_id = match object.get("case_id") {
+  let id = match object.get("case_id") {
     Some(String(text)) => text
-    _ => "?"
+    _ => ""
   }
   let category = match object.get("category") {
     Some(String(text)) => text
-    _ => "normal"
+    _ => ""
   }
-  if object.get("kind") is Some(String("options")) {
-    let status = run_options_case(object)
-    cases.push({ case_id, category, status, detail: "", })
-    return
+  let status = if id.trim().is_empty() || category.trim().is_empty() {
+    Fail("case_id and category must be nonempty strings")
+  } else if cases.any(fn(previous) { previous.case_id == id }) {
+    Fail("duplicate case_id")
+  } else {
+    dispatch_case(object, category)
   }
-  if object.get("kind") is Some(String("lsdb_recency")) {
-    let status = run_lsdb_case(object)
-    cases.push({ case_id, category, status, detail: "", })
-    return
-  }
-  if object.get("kind") is Some(String("authentication")) {
-    let status = run_authentication_case(object)
-    let detail = match status {
-      Fail(message) => message
-      _ => ""
-    }
-    cases.push({ case_id, category, status, detail, })
-    return
-  }
-  if object.get("kind") is Some(String("multarea")) {
-    let status = run_multarea_case(object)
-    let detail = match status {
-      Fail(message) => message
-      _ => ""
-    }
-    cases.push({ case_id, category, status, detail, })
-    return
-  }
-  // SPF fixtures carry a `root` field instead of packet input; they are
-  // evaluated by the SPF branch so that the report also covers Section 16.1.
-  if object.get("root") is Some(_) {
-    let status = run_spf_case(object)
-    let detail = match status {
-      Fail(message) => message
-      _ => ""
-    }
-    cases.push({ case_id, category: "spf", status, detail, })
-    return
-  }
-  let status = match object.get("status") {
-    Some(String("out_of_scope")) =>
-      OutOfScope(reason_of(object, "out_of_scope_reason"))
-    Some(String("na")) => NotApplicable(reason_of(object, "na_reason"))
-    _ => run_case(object, category)
-  }
-  let detail = match status {
-    Fail(message) => message
-    NotApplicable(reason) => reason
-    OutOfScope(reason) => reason
-    Pass => ""
-  }
-  cases.push({ case_id, category, status, detail, })
+  cases.push(case_result(id, category, status))
 }
 
 ///|
-fn reason_of(object : Map[String, Json], key : String) -> String {
-  match object.get(key) {
-    Some(String(text)) => text
-    _ => "(missing written reason)"
+fn dispatch_case(object : Map[String, Json], category : String) -> CaseStatus {
+  match object.get("status") {
+    Some(String("out_of_scope")) =>
+      match object.get("out_of_scope_reason") {
+        Some(String(reason)) if !reason.trim().is_empty() => OutOfScope(reason)
+        _ => Fail("missing out_of_scope_reason")
+      }
+    Some(String("na")) =>
+      match object.get("na_reason") {
+        Some(String(reason)) if !reason.trim().is_empty() =>
+          NotApplicable(reason)
+        _ => Fail("missing na_reason")
+      }
+    Some(_) => Fail("unsupported status")
+    None =>
+      match object.get("kind") {
+        Some(String("options")) => run_options_case(object)
+        Some(String("lsdb_recency")) => run_lsdb_case(object)
+        Some(String("authentication")) => run_authentication_case(object)
+        Some(String("multarea")) => run_multarea_case(object)
+        Some(_) => Fail("unsupported kind")
+        None =>
+          if category == "spf" {
+            run_spf_case(object)
+          } else {
+            run_case(object, category)
+          }
+      }
   }
 }
 
@@ -192,10 +179,9 @@ fn run_case(object : Map[String, Json], category : String) -> CaseStatus {
       match fields.get("ok") {
         Some(True) => true
         Some(False) => false
-        Some(_) => true
-        _ => true
+        _ => return Fail("expect.ok must be boolean")
       }
-    _ => true
+    _ => return Fail("missing expect")
   }
   let options = if category == "truncation" {
     @lsa.DecodeOptions::lenient()
@@ -209,17 +195,15 @@ fn run_case(object : Map[String, Json], category : String) -> CaseStatus {
     Ok(packet) =>
       if !expect_ok {
         Fail("expected a decode error but decoding succeeded")
-      } else if category == "round-trip" || category == "reference" {
+      } else {
         let reencoded = @packet.encode_packet(packet) catch {
           error => return Fail("re-encode failed: " + error.code())
         }
-        if @bytes.to_hex(reencoded) == hex {
+        if reencoded == bytes {
           Pass
         } else {
           Fail("re-encoded bytes differ from the fixture")
         }
-      } else {
-        Pass
       }
     Err(error) =>
       if expect_ok {
@@ -247,7 +231,7 @@ fn match_expected_error(
       }
     _ => ""
   }
-  if expected == "" || expected == error.code() {
+  if expected == error.code() {
     Pass
   } else {
     Fail("expected error '" + expected + "' but got '" + error.code() + "'")
@@ -445,81 +429,88 @@ fn check_routes(
       result.routes.length().to_string(),
     )
   }
-  let expected_paths = match object.get("expect") {
-    Some(@json.Json::Object(fields)) =>
-      match fields.get("paths") {
-        Some(@json.Json::Array(values)) => values
-        _ => []
-      }
-    _ => []
-  }
-  if expected_paths.length() > 0 {
-    let mut count = 0
-    for route in result.routes {
-      count = count + route.paths().length()
-    }
-    if count != expected_paths.length() {
-      return Fail("equal-cost path count differs")
-    }
-    for index in 0..<expected_paths.length() {
-      let expected_path = match expected_paths[index] {
-        @json.Json::Object(fields) => fields
-        _ => return Fail("expect.paths entry must be an object")
-      }
-      let interface = match expected_path.get("interface") {
-        Some(String(text)) => text
-        _ => return Fail("expect.paths entry missing interface")
-      }
-      let advertising_router = match expected_path.get("advertising_router") {
-        Some(String(text)) => text
-        _ => return Fail("expect.paths entry missing advertising_router")
-      }
-      let path = result.routes[0].paths()[index]
-      if @bytes.dotted_quad(path.next_hop.interface) != interface ||
-        @bytes.dotted_quad(path.advertising_router) != advertising_router {
-        return Fail("equal-cost path tuple differs")
-      }
-    }
-  }
   for index in 0..<expected.length() {
     let entry = match expected[index] {
-      @json.Json::Object(fields) => fields
+      Object(fields) => fields
+      _ => return Fail("expect.routes entry must be an object")
+    }
+    let route = result.routes[index]
+    for
+      pair in [
+        ("destination_kind", route.destination_kind.name()),
+        ("destination", @bytes.dotted_quad(route.destination_id)),
+        ("mask", @bytes.dotted_quad(route.mask)),
+      ] {
+      match entry.get(pair.0) {
+        Some(String(value)) if value == pair.1 => ()
+        _ =>
+          return Fail(
+            "route[" +
+            index.to_string() +
+            "] " +
+            pair.0 +
+            " differs or is missing",
+          )
+      }
+    }
+    match entry.get("cost") {
+      Some(Number(n, ..)) if n == route.cost.to_double() => ()
       _ =>
         return Fail(
-          "expect.routes[" + index.to_string() + "] must be an object",
+          "route[" + index.to_string() + "] cost differs or is missing",
         )
     }
-    let destination = match entry.get("destination") {
-      Some(@json.Json::String(text)) => text
-      _ =>
-        return Fail(
-          "expect.routes[" + index.to_string() + "] missing destination",
-        )
+    let status = check_paths(entry, route.paths(), index)
+    if status is Fail(_) {
+      return status
     }
-    let cost = match entry.get("cost") {
-      Some(@json.Json::Number(value, ..)) => value.to_int()
-      _ => return Fail("expect.routes[" + index.to_string() + "] missing cost")
+  }
+  Pass
+}
+
+///|
+/// Validate a path against its own route, never by indexing route zero with
+/// a flattened path count. Compare the entire tuple, including area and peer.
+fn check_paths(
+  entry : Map[String, Json],
+  paths : Array[@spf.RoutePath],
+  index : Int32,
+) -> CaseStatus {
+  let prefix = "route[" + index.to_string() + "].paths"
+  let expected = match entry.get("paths") {
+    Some(Array(values)) => values
+    _ => return Fail(prefix + " must be an array")
+  }
+  if expected.length() != paths.length() {
+    return Fail(prefix + " count differs")
+  }
+  for i in 0..<paths.length() {
+    let fields = match expected[i] {
+      Object(values) => values
+      _ => return Fail(prefix + " entry must be an object")
     }
-    let computed = @bytes.dotted_quad(result.routes[index].destination_id)
-    if computed != destination {
-      return Fail(
-        "route[" +
-        index.to_string() +
-        "] destination " +
-        computed +
-        " != " +
-        destination,
-      )
-    }
-    if result.routes[index].cost != cost {
-      return Fail(
-        "route[" +
-        index.to_string() +
-        "] cost " +
-        result.routes[index].cost.to_string() +
-        " != " +
-        cost.to_string(),
-      )
+    let path = paths[i]
+    for
+      pair in [
+        ("interface", path.next_hop.interface),
+        ("next_router", path.next_hop.next_router),
+        ("advertising_router", path.advertising_router),
+        ("area_id", path.area_id),
+      ] {
+      let actual = @bytes.dotted_quad(pair.1)
+      match fields.get(pair.0) {
+        Some(String(value)) if value == actual => ()
+        _ =>
+          return Fail(
+            prefix +
+            "[" +
+            i.to_string() +
+            "]." +
+            pair.0 +
+            " differs or is missing, got " +
+            actual,
+          )
+      }
     }
   }
   Pass
