@@ -1,5 +1,6 @@
 {
   "case_id": "spf-ecmp-complete-paths",
+  "source": {"kind": "constructed", "rfc": "RFC 2328 16.8"},
   "category": "spf",
   "root": "1.1.1.1",
   "derivation": "按 RFC 2328 §16.8 构造两条等距并行点到点链路，非 RFC 原文示例",

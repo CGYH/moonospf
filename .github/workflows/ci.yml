@@ -34,6 +34,8 @@ jobs:
         run: moon fmt --check
       - name: Tests
         run: moon test --target ${{ matrix.target }}
+      - name: Run library example
+        run: moon run examples/hello --target ${{ matrix.target }}
       - name: Acceptance (native only)
         if: matrix.target == 'native'
         run: |
@@ -41,4 +43,6 @@ jobs:
           moon run cmd/moonospf --target native -- spf fixtures/spf/four-node.json
           moon run cmd/moonospf --target native -- multarea fixtures/multarea/interarea-ecmp.json
           moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
-          python3 tools/verify_cli.py
+          moon run cmd/moonospf --target native -- multarea fixtures/multarea/external-forwarding.json
+          moon run cmd/moonospf --target native -- replay 192.168.170.8 fixtures/packets/ospf-cap.json
+          python3 tools/verify_cli.py --evidence

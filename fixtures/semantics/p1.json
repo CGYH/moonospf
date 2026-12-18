@@ -1,6 +1,7 @@
 [
   {
     "case_id": "p1-options-assigned-roundtrip",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.2"},
     "category": "options",
     "kind": "options",
     "raw": 62,
@@ -10,6 +11,7 @@
   },
   {
     "case_id": "p1-options-unassigned-diagnostic",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.2"},
     "category": "options",
     "kind": "options",
     "raw": 255,
@@ -19,6 +21,7 @@
   },
   {
     "case_id": "p1-lsdb-signed-sequence",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -38,6 +41,7 @@
   },
   {
     "case_id": "p1-lsdb-checksum-tiebreak",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -57,6 +61,7 @@
   },
   {
     "case_id": "p1-lsdb-maxage-wins",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -76,6 +81,7 @@
   },
   {
     "case_id": "p1-lsdb-maxagediff-boundary",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -95,6 +101,7 @@
   },
   {
     "case_id": "p1-lsdb-maxagediff-newer",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -114,6 +121,7 @@
   },
   {
     "case_id": "p1-auth-null-rejects-bad-checksum",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
     "category": "authentication",
     "kind": "authentication",
     "input": {
@@ -126,6 +134,7 @@
   },
   {
     "case_id": "p1-auth-simple-password-accepts",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
     "category": "authentication",
     "kind": "authentication",
     "input": {
@@ -139,6 +148,7 @@
   },
   {
     "case_id": "p1-auth-md5-rejects-lower-sequence",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
     "category": "authentication",
     "kind": "authentication",
     "input": {
@@ -152,6 +162,7 @@
   },
   {
     "case_id": "p1-auth-md5-length-mismatch",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
     "category": "authentication",
     "kind": "authentication",
     "input": {
@@ -165,6 +176,7 @@
   },
   {
     "case_id": "p1-auth-md5-fields-accepted-unverified",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
     "category": "authentication",
     "kind": "authentication",
     "input": {
@@ -178,6 +190,7 @@
   },
   {
     "case_id": "p1-auth-simple-password-wrong-password",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
     "category": "authentication",
     "kind": "authentication",
     "input": {

@@ -1,6 +1,7 @@
 [
   {
     "case_id": "bounds-hello-no-neighbor",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "bounds",
     "input": {
       "encoding": "hex",
@@ -13,6 +14,7 @@
   },
   {
     "case_id": "bounds-hello-one-neighbor",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "bounds",
     "input": {
       "encoding": "hex",
@@ -25,6 +27,7 @@
   },
   {
     "case_id": "trunc-header-20",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "truncation",
     "input": {
       "encoding": "hex",
@@ -40,6 +43,7 @@
   },
   {
     "case_id": "trunc-hello-mid",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "truncation",
     "input": {
       "encoding": "hex",
@@ -55,6 +59,7 @@
   },
   {
     "case_id": "neg-bad-version",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "normal",
     "input": {
       "encoding": "hex",
@@ -70,6 +75,7 @@
   },
   {
     "case_id": "neg-bad-type",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "normal",
     "input": {
       "encoding": "hex",
@@ -85,6 +91,7 @@
   },
   {
     "case_id": "neg-checksum",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.3.1 and A.3.2"},
     "category": "normal",
     "input": {
       "encoding": "hex",
@@ -100,6 +107,7 @@
   },
   {
     "case_id": "normal-summary-lsa-type3",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.4.4"},
     "category": "normal",
     "input": {
       "encoding": "hex",
@@ -112,6 +120,7 @@
   },
   {
     "case_id": "normal-network-lsa",
+    "source": {"kind": "constructed", "rfc": "RFC 2328 A.4.3"},
     "category": "normal",
     "input": {
       "encoding": "hex",
@@ -124,6 +133,7 @@
   },
   {
     "case_id": "na-dd-negotiation",
+    "source": {"kind": "scope", "rfc": "RFC 2328 10"},
     "category": "NA",
     "status": "na",
     "na_reason": "DD 主从协商依赖真实会话往返（§10.6/§10.8），P0 只做报文编解码",
@@ -137,6 +147,7 @@
   },
   {
     "case_id": "oos-opaque-type9",
+    "source": {"kind": "scope", "rfc": "RFC 2370"},
     "category": "out_of_scope",
     "status": "out_of_scope",
     "out_of_scope_reason": "Opaque LSA 属 RFC 2370",

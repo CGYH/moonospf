@@ -113,9 +113,18 @@ installed_release="$(echo "${version_report}" | sed -n 's/^moon \([^ ]*\).*/\1/p
 
 log "moonc ${moonc_version} (floor ${moonc_floor}), release ${installed_release}"
 
-# `sort -V -C` exits non-zero exactly when the two lines are out of version
-# order, i.e. when the installed moonc is older than the floor.
-if ! printf '%s\n%s\n' "${moonc_floor}" "${moonc_version}" | sort -V -C; then
+# GNU version sort puts 1.0.0 before 1.0.0-rc1. A final release of the
+# same core version must instead satisfy a prerelease minimum.
+meets_floor() {
+  local required="$1" actual="$2"
+  if [[ "${required%%-*}" == "${actual%%-*}" ]]; then
+    [[ "$actual" == *-* ]] || return 0
+    [[ "$required" == *-* ]] || return 1
+  fi
+  printf '%s\n%s\n' "$required" "$actual" | sort -V -C
+}
+
+if ! meets_floor "${moonc_floor}" "${moonc_version}"; then
   die "moonc ${moonc_version} is older than the required ${moonc_floor}"
 fi
 

@@ -1,5 +1,6 @@
 {
   "case_id": "spf-four-node",
+  "source": {"kind": "constructed", "rfc": "RFC 2328 16.1"},
   "category": "spf",
   "root": "1.1.1.1",
   "lsas": [
@@ -80,7 +81,7 @@
       ]
     }
   ],
-  "derivation": "按 RFC 2328 §16.1 算法构造的四节点拓扑（2 router + 1 broadcast network + 1 stub），非 RFC 原文示例",
+  "derivation": "按 RFC 2328 §16.1 算法构造的四节点拓扑（3 router + 1 broadcast network，另挂 1 stub），非 RFC 原文示例",
   "expect": {
     "ok": true,
     "routes": [

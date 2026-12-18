@@ -7,10 +7,10 @@
 ///   spf <fixture.json>        compute single-area SPF from a JSON LSDB fixture
 ///   multarea <fixture.json>   compute a multi-area routing table
 ///   replay <root> <file>     compute routes from an ordered array of PDUs
-///   acceptance [--out path] [--check path]
+///   acceptance [--out path | --check path]
 ///
-/// All output is deterministic JSON on stdout; errors go to stderr with a
-/// non-zero exit status.
+/// Decode verdicts (including protocol errors) use JSON on stdout and exit 0.
+/// I/O failures, invalid fixtures or failed acceptance exit 1. Usage exits 2.
 fn main {
   let args = @env.args()
   if args.length() < 2 {
@@ -62,7 +62,7 @@ fn usage() -> Unit {
   println("  spf <fixture.json>")
   println("  multarea <fixture.json>")
   println("  replay <root> <file>")
-  println("  acceptance [--out <path>] [--check <path>]")
+  println("  acceptance [--out <path> | --check <path>]")
 }
 
 ///|

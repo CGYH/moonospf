@@ -1,6 +1,9 @@
 """Independent native CLI checks. Run with Python 3.10+ from the checkout."""
 
+import argparse
+import hashlib
 import json
+import re
 import os
 import random
 import subprocess
@@ -38,6 +41,9 @@ def check_report(exe, temp):
     for path in sorted((ROOT / "fixtures").rglob("*.json")):
         data = read(path)
         inputs.extend(data if isinstance(data, list) else [data])
+    for case in inputs:
+        source = case["source"]
+        require(source["kind"] and (source.get("rfc") or source.get("origin")), case["case_id"])
     ids = [case["case_id"] for case in inputs]
     require(len(set(ids)) == len(ids), "duplicate fixture IDs")
     cases = report["cases"]
@@ -178,7 +184,81 @@ def check_shortest_paths(exe, temp):
     print("Verified 48 graphs in two orders against Floyd-Warshall distances and first hops")
 
 
+def check_examples(exe, temp):
+    """Check the six examples, including the published JSON excerpts."""
+    doc = (ROOT / "docs/examples/representative-cases.md").read_text(encoding="utf-8")
+    fence = chr(96) * 3
+    snippets = [json.loads(block) for block in re.findall(fence + r"json\n(.*?)\n" + fence, doc, re.S)]
+    results = []
+
+    def record(command, file, *args, index=None):
+        path = ROOT / "fixtures" / file
+        data = read(path)
+        if index is not None:
+            item, args = data[index], [data[index]["input"]["value"]]
+            require(item["source"]["packet_index"] == index, index)
+            require(args[0] in doc, f"incorrect hex for index {index}")
+        else:
+            item = data if isinstance(data, dict) else None
+            args = [*args, path]
+        result = json.loads(run(exe, command, *args))
+        source = (item["source"] if item else
+                  dict(kind="pcap", origin=data[0]["source"]["origin"], count=len(data)))
+        digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        results.append(dict(command=command, file=path.relative_to(ROOT).as_posix(),
+                            file_sha256_lf=digest, source=source, result=result))
+        if item:
+            results[-1]["case_id"] = item["case_id"]
+        return result
+
+    capture = "packets/ospf-cap.json"
+    hello = record("decode-hex", capture, index=0)
+    lsu = record("decode-hex", capture, index=18)
+    spf = record("spf", "spf/four-node.json")
+    ecmp = record("multarea", "multarea/interarea-ecmp.json")
+    excerpt = dict(ecmp, routes=[r for r in ecmp["routes"] if r["path_type"] == "inter_area"])
+    replay = record("replay", capture, "192.168.170.8")
+    require(snippets == [hello, lsu, spf, excerpt, replay], "example JSON drift")
+    external = "multarea/external-forwarding.json"
+    table = record("multarea", external)
+    require(len(table["routes"]) == 6, table)
+    targets = {"198.51.100.0": (27, 0), "203.0.113.0": (15, 7)}
+    require({r["destination"]: (r["cost"], r["type2_cost"]) for r in table["routes"]
+             if r["destination"] in targets} == targets, table)
+    snapshot = read(ROOT / "fixtures" / external)
+    for area in snapshot["areas"]:
+        for lsa in area["lsas"]:
+            if lsa["type"] == "summary_asbr":
+                lsa["age"] = 3600
+    withdrawn = temp / "withdrawn.json"
+    withdrawn.write_text(json.dumps(snapshot), encoding="utf-8")
+    remaining = json.loads(run(exe, "multarea", withdrawn))["routes"]
+    require(all(r["destination"] not in targets for r in remaining)
+            and any(r["destination"] == "172.16.2.0" for r in remaining), remaining)
+    print("Verified six documented examples and loss of both external routes after ASBR withdrawal")
+    return results
+
+
+def write_evidence(results):
+    # Exclude toolchain installation paths, user names, and wall-clock data.
+    versions = run("moon", "version", "--all").decode("utf-8", errors="replace")
+    toolchain = dict(re.findall(r"^(moon|moonc|moonrun)\s+(\S+)", versions, re.M))
+    require(set(toolchain) == {"moon", "moonc", "moonrun"}, "missing toolchain version")
+    module = (ROOT / "moon.mod").read_text(encoding="utf-8")
+    version = re.search(r'^version\s*=\s*"([^"]+)"', module, re.M)[1]
+    evidence = dict(module="CGYH/moonospf", version=version, toolchain=toolchain,
+                    target="native", acceptance=read(GOLDEN)["counts"], examples=results)
+    path = ROOT / "_build/review-evidence.json"
+    path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
+    print("Wrote", path.relative_to(ROOT))
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence", action="store_true",
+                        help="save example sources, results and tool versions to _build/review-evidence.json")
+    args = parser.parse_args()
     build = subprocess.run(["moon", "run", "cmd/moonospf", "--target", "native", "--build-only"],
                            cwd=ROOT, stdout=subprocess.PIPE, check=True)
     exe = Path(json.loads(build.stdout)["artifacts_path"][0]).resolve()
@@ -186,7 +266,10 @@ def main():
         check_report(exe, Path(directory))
         check_capture(exe)
         check_replay(exe, Path(directory))
+        results = check_examples(exe, Path(directory))
         check_shortest_paths(exe, Path(directory))
+    if args.evidence:
+        write_evidence(results)
 
 
 if __name__ == "__main__":
