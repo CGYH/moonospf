@@ -32,11 +32,8 @@ pub fn validate_sequence(sequence : Int64) -> Unit raise @bytes.OspfError {
 
 ///|
 pub fn next_sequence(sequence : Int64) -> Int64? {
-  let _ = try {
-    validate_sequence(sequence)
-    true
-  } catch {
-    _ => false
+  validate_sequence(sequence) catch {
+    _ => return None
   }
   if sequence == MAX_SEQUENCE {
     None

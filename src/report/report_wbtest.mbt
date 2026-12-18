@@ -80,3 +80,16 @@ test "multi-area JSON preserves deterministic ECMP path tuples" {
   assert_true(first.contains(three))
   assert_true(first.find(two).unwrap() < first.find(three).unwrap())
 }
+
+///|
+test "simple password stays in the codec but not the report" {
+  let bytes = @bytes.from_hex(
+    "0201002c0101010100000000000000016162636465666768ffffff00000a0201000000280000000000000000",
+  ).unwrap()
+  let packet = @packet.decode_packet(bytes, @lsa.DecodeOptions::lenient())
+  let wire = @packet.encode_packet(packet)
+  let parsed = @packet.decode_packet(wire, @lsa.DecodeOptions::strict())
+  assert_eq(@bytes.to_hex(parsed.header().authentication), "6162636465666768")
+  assert_true(packet_json(parsed).contains("[redacted]"))
+  assert_false(packet_json(parsed).contains("6162636465666768"))
+}

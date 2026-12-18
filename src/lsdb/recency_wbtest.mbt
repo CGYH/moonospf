@@ -166,3 +166,11 @@ test "routing content changes ignore sequence and ordinary aging" {
   assert_true(routing_content_changed(b, c))
   assert_true(routing_content_changed(b, d))
 }
+
+///|
+test "invalid LSA sequence numbers have no successor" {
+  assert_eq(next_sequence(-1L), None)
+  assert_eq(next_sequence(0x80000000L), None)
+  assert_eq(next_sequence(0x100000000L), None)
+  assert_eq(next_sequence(0xffffffffL), Some(0L))
+}

@@ -60,6 +60,9 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
       }
   }
   let length = writer.length()
+  if length > 0xffff {
+    raise @bytes.InvalidValue("packet.length", "PDU exceeds 65535 bytes")
+  }
   writer.patch_u16(2, length)
   let bytes = writer.to_bytes()
   if header.auth_type != 2 {

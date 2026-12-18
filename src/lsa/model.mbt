@@ -147,7 +147,7 @@ pub(all) struct NetworkLsa {
 
 ///|
 /// Summary-LSA body for Type 3 and Type 4 (RFC 2328 A.4.4). `tos_blocks`
-/// carries additional TOS metrics verbatim (8 bytes each in the wire format).
+/// carries additional TOS metrics verbatim (4 bytes each in the wire format).
 pub(all) struct SummaryLsa {
   network_mask : Int64
   metric : Int32

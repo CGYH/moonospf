@@ -182,3 +182,26 @@ test "truncated header reports the missing field" {
   }
   assert_eq(outcome, "packet.header")
 }
+
+///|
+test "oversized Hello cannot wrap the 16-bit packet length" {
+  let packet = packet_from_hex(
+    "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000",
+  )
+  match packet {
+    Hello(header, hello) => {
+      let oversized = Packet::Hello(header, {
+        ..hello,
+        neighbors: Array::make(16373, 1L),
+      })
+      let field = try {
+        let _ = encode_packet(oversized)
+        ""
+      } catch {
+        error => error.field_name()
+      }
+      assert_eq(field, "packet.length")
+    }
+    _ => fail("expected Hello")
+  }
+}

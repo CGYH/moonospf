@@ -176,16 +176,14 @@ fn decode_summary_body(
       "summary.network_mask", "must be zero for Type 4 summary-LSAs",
     )
   }
-  // A.4.4: Network Mask | TOS (1 byte) | metric (24 bits). The mandatory block
-  // is TOS=0, so the byte before the metric must be read and kept.
-  let tos = reader.u8("summary.tos")
+  // A.4.4: one mandatory zero octet, then a 24-bit metric.
+  if reader.u8("summary.tos") != 0 {
+    raise @bytes.InvalidValue("summary.tos", "the first metric must have TOS 0")
+  }
   let metric = reader.u24("summary.metric")
   let tos_blocks : Array[Bytes] = []
-  if tos != 0 {
-    tos_blocks.push(Bytes::from_array([tos.to_byte()]))
-  }
   while reader.remaining() > 0 {
-    tos_blocks.push(reader.bytes("summary.tos_block", 8))
+    tos_blocks.push(reader.bytes("summary.tos_block", 4))
   }
   Summary({ network_mask, metric, tos_blocks, })
 }
@@ -195,6 +193,11 @@ fn decode_as_external_body(body : Bytes) -> LsaBody raise @bytes.OspfError {
   let reader = @bytes.ByteReader::new(body)
   let network_mask = reader.u32("external.network_mask")
   let flags = reader.u8("external.flags")
+  if (flags & 0x7f) != 0 {
+    raise @bytes.InvalidValue(
+      "external.tos", "the first metric must have TOS 0",
+    )
+  }
   let metric = reader.u24("external.metric")
   let forwarding_address = reader.u32("external.forwarding_address")
   let external_route_tag = reader.u32("external.tag")
@@ -285,13 +288,7 @@ pub fn encode_lsa_body(body : LsaBody) -> Bytes {
     }
     Summary(summary) => {
       writer.u32(summary.network_mask)
-      let tos_byte = if summary.tos_blocks.length() == 1 &&
-        summary.tos_blocks[0].length() == 1 {
-        summary.tos_blocks[0].at(0).to_int()
-      } else {
-        0
-      }
-      writer.u8(tos_byte)
+      writer.u8(0)
       writer.u24(summary.metric)
       for block in summary.tos_blocks {
         writer.bytes(block)

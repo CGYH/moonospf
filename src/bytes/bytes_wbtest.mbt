@@ -92,3 +92,8 @@ test "writer masks out-of-range values" {
   writer.u16(0x10001)
   assert_eq(to_hex(writer.to_bytes()), "ff0001")
 }
+
+///|
+test "peek avoids overflowing a large offset" {
+  assert_eq(peek_u16(Bytes::make(2, 0), 0x7fffffff), None)
+}

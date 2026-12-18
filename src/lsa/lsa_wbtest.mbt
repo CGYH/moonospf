@@ -46,11 +46,13 @@ test "network-LSA re-encodes byte for byte" {
 
 ///|
 test "decode captured router-LSA and check link kinds" {
-  // Router-LSA from ospf.cap packet 17 (192.168.170.8), 36 bytes, one transit
+  // Router-LSA from ospf.cap index 22 (192.168.170.8), 36 bytes, one transit
   // link to the network 192.168.170.8 with metric 10.
   let hex = "00010201c0a8aa08c0a8aa0880000dc4af57002402000001c0a8aa08c0a8aa080200000a"
   let lsa = lsa_from_hex(hex)
   assert_eq(lsa.header.ls_type.code(), 1)
+  assert_eq(lsa.header.checksum, 0xaf57)
+  assert_eq(@bytes.to_hex(encode_lsa(lsa)), hex)
   match lsa.body {
     Router(router) => {
       // flags byte 0x02 is the E-bit (AS boundary router) per A.4.2.
@@ -82,7 +84,7 @@ test "checksum gate runs before body interpretation" {
   for index in 0..<bytes.length() {
     copy.push(bytes.at(index))
   }
-  copy.set(28, b'')
+  copy.set(28, b'\x03')
   let outcome = try {
     let _ = decode_lsa(Bytes::from_array(copy), DecodeOptions::strict())
     "no_error"
@@ -158,4 +160,66 @@ test "unknown LSA type is preserved verbatim" {
   }
   let reencoded = encode_lsa(lsa)
   assert_eq(reencoded.length(), bytes.length())
+}
+
+///|
+test "A.4.4 one extra TOS metric is four bytes for Type 3 and Type 4" {
+  for code in [3, 4] {
+    let mask = if code == 3 { 0xffffff00L } else { 0L }
+    let lsa : Lsa = {
+      header: {
+        ls_age: 1,
+        options: 2,
+        ls_type: LsaType::from_code(code),
+        link_state_id: 0x01010101L,
+        advertising_router: 0x02020202L,
+        sequence: 0x80000001L,
+        checksum: 0,
+        length: 0,
+      },
+      body: Summary({
+        network_mask: mask,
+        metric: 17,
+        tos_blocks: [@bytes.from_hex("04000009").unwrap()],
+      }),
+    }
+    let wire = encode_lsa(lsa)
+    assert_eq(wire.length(), 32)
+    let parsed = decode_lsa(wire, DecodeOptions::strict())
+    match parsed.body {
+      Summary(body) => {
+        assert_eq(body.metric, 17)
+        assert_eq(body.tos_blocks.length(), 1)
+        assert_eq(@bytes.to_hex(body.tos_blocks[0]), "04000009")
+      }
+      _ => fail("expected summary")
+    }
+    assert_eq(encode_lsa(parsed), wire)
+  }
+}
+
+///|
+test "mandatory metric has zero TOS and Type 4 has zero mask" {
+  for body in ["ffffff0001000011", "ffffff0000000011"] {
+    let is_asbr = body == "ffffff0000000011"
+    let rejected = try {
+      let _ = decode_summary_body(@bytes.from_hex(body).unwrap(), is_asbr)
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
+test "A.4.5 the first external metric allows only the E bit" {
+  let body = @bytes.from_hex("ffffff00810000090000000000000000").unwrap()
+  let field = try {
+    let _ = decode_as_external_body(body)
+    ""
+  } catch {
+    error => error.field_name()
+  }
+  assert_eq(field, "external.tos")
 }

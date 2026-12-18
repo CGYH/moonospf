@@ -133,7 +133,7 @@ pub fn from_view(data : Bytes, start : Int32, end : Int32) -> Bytes? {
 ///|
 /// Big-endian 16-bit read at an absolute offset without creating a reader.
 pub fn peek_u16(data : Bytes, offset : Int32) -> Int32? {
-  if offset < 0 || offset + 1 >= data.length() {
+  if offset < 0 || offset > data.length() - 2 {
     return None
   }
   Some((data.at(offset).to_int() << 8) | data.at(offset + 1).to_int())

@@ -18,9 +18,14 @@ pub fn packet_json(packet : @packet.Packet) -> String {
   )
   fields.push(("checksum", "\"0x" + hex16(header.checksum) + "\""))
   fields.push(("auth_type", header.auth_type.to_string()))
-  fields.push(
-    ("authentication", @json.json_escape(@bytes.to_hex(header.authentication))),
-  )
+  // Simple authentication carries the password itself. Keep raw bytes only
+  // in the decoded packet, never in a CLI transcript or JSON report.
+  let auth = if header.auth_type == 1 {
+    "[redacted]"
+  } else {
+    @bytes.to_hex(header.authentication)
+  }
+  fields.push(("authentication", @json.json_escape(auth)))
   match packet {
     @packet.Packet::Hello(_, hello) => {
       fields.push(
