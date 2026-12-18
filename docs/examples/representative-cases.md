@@ -298,3 +298,15 @@ moon run cmd/moonospf --target native -- multarea fixtures/multarea/external-for
 | `203.0.113.0/24` | E2，转发地址 `172.16.2.42`。最长前缀匹配 Type 3 的 /24，内部成本 10 + 5，外部度量单列 | 15 | 7 |
 
 Area 1 里还有成本仅为 4 的 `172.16.0.0/16`。这里先选择最长匹配前缀，因此 E2 使用 /24，输出接口为 `10.0.0.1`，通告者为 `5.5.5.5`。在副本中将 Type 4 的 age 设为 3600，两个外部目的地都会消失，即使转发地址本身依然可达。
+
+在仓库根目录可直接运行 [撤销示例](../../examples/withdrawal/main.mbt)。它只修改内存中的快照，不写回文件。六条路由中，ASBR 路由和两条外部路由一起消失，增量结果和从新快照全量计算得到的 JSON 相同。
+
+```sh
+moon run examples/withdrawal --target native
+```
+
+```text
+Before: E1 cost=27, E2 cost=15 type2_cost=7
+After: E1 and E2 withdrawn, 172.16.2.0/24 cost=15
+Verified: 3 routes match full recomputation
+```

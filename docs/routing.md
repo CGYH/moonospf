@@ -21,6 +21,8 @@
 
 ## 增量更新
 
+运行 `moon run examples/withdrawal --target native` 即可复现一次实际更新。[完整代码](../examples/withdrawal/main.mbt) 只从公开接口读取两区域快照，先显示 E1 和 E2 成本，然后将 Type 4 摘要置为 MaxAge，核对后续路由和全量重算结果。示例中的 `unwrap` 针对已知拓扑，应用处理自定义输入时应区分 `Some` 和 `None`。
+
 先更新与表共享的 `area.db` 或 `area.externals`，再通知路由表。以下为已得到同一身份的新实例 `new_summary` 时的调用片段，外层函数需要传播或捕获 `OspfError`。
 
 ```moonbit

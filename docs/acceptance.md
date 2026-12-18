@@ -12,6 +12,8 @@
 | `moon run examples/hello --target <target>` | 四个后端均输出 `hello 1.1.1.1`，编码结果与输入相同 |
 | `moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json` | 68 个唯一 ID，66 pass，0 fail，1 na，1 out_of_scope。结果与仓库基线逐字节一致 |
 | `python tools/verify_cli.py --evidence` | 逐项清点输入、校验报告、复核示例与校验和、验证负例退出码、与独立最短路径算法对照 |
+| `moon run examples/withdrawal --target native` | 两区域的 Type 4 过期后剩 3 条路由，增量结果与全量重算一致 |
+| `python tools/verify_package.py` | 本地包内容与源码一致。独立模块用包内代码编译和运行四后端 Hello 与 native 撤销示例 |
 
 ### 复核路径
 

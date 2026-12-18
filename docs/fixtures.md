@@ -1,7 +1,7 @@
 # fixture 来源与复现
 
 本文说明如何检查现有 fixture，以及维护者在持有原始抓包时如何再提取字节向量。
-原始抓包无统一再分发许可，不随仓库或 mooncakes 包分发；第三方数据边界见
+未查到原始抓包的统一再分发许可，不随仓库或 mooncakes 包分发；第三方数据边界见
 [THIRD_PARTY.md](../THIRD_PARTY.md)。
 
 ## 1. 直接使用入库 fixture
@@ -12,7 +12,7 @@
 |---|---|---|
 | `fixtures/packets/ospf-cap.json` | 31 个 OSPF PDU，覆盖五类报文 | 从 `ospf.cap` 逐包提取，`source` 记录包序号和获取日期 |
 | `fixtures/packets/ospf-md5-cap.json` | 2 个 AuType=2 Hello PDU | 从 `ospf-md5.cap` 提取；只验证普通编解码往返 |
-| `fixtures/packets/constructed.json` | 边界、截断、负向及范围标记用例 | 各条 `derivation` 说明构造依据 |
+| `fixtures/packets/constructed.json` | 边界、截断、负向及范围标记用例 | 构造条目有 `derivation`，范围标记附排除理由 |
 | `fixtures/semantics/p1.json` | Options、LSDB、离线认证及 AS-external 用例 | 构造拓扑和报文，非 RFC 连续示例 |
 | `fixtures/spf/` | 单区域 SPF 与完整 ECMP 路径 | 构造拓扑，含手算/派生说明 |
 | `fixtures/multarea/` | inter-area、transit、失效路径和 ECMP | 构造 LSDB 快照，含预期完整路由表 |

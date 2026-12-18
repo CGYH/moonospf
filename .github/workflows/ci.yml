@@ -46,3 +46,6 @@ jobs:
           moon run cmd/moonospf --target native -- multarea fixtures/multarea/external-forwarding.json
           moon run cmd/moonospf --target native -- replay 192.168.170.8 fixtures/packets/ospf-cap.json
           python3 tools/verify_cli.py --evidence
+      - name: Test packaged library in an independent workspace
+        if: matrix.target == 'native'
+        run: python3 tools/verify_package.py

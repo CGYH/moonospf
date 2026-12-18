@@ -6,6 +6,7 @@
 
 - `src/replay` 与 `replay <root> <file>` 串联严格解码、LSA 安装和最终路由计算。可直接使用已有抓包向量。
 - `encode_lsa_checked` 验证手工构造的 LSA。`encode_packet` 对 LSU 使用该入口。保留适用于可信输入的 `encode_lsa`。
+- 新增 `examples/withdrawal` 演示 Type 4 更新与全量重算的对照。`tools/verify_package.py` 在临时工作区内检查打包产物和示例。
 - 补充跨后端库示例、两区域 Type 3/4/5 组合案例、独立校验和与最短路径对照。`python tools/verify_cli.py --evidence` 生成含六个示例及工具链版本的 JSON。
 
 ### 正确性修复
