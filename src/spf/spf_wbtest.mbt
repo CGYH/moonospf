@@ -416,3 +416,100 @@ test "network vertex is preferred over router vertex on a tie" {
   assert_eq(result.vertices[2].kind.name(), "router")
   assert_eq(result.vertices[2].distance, 10)
 }
+
+///|
+test "unequal parallel links only contribute minimum-cost interfaces" {
+  let (_, db) = small_area("1.1.1.1", "2.2.2.2", false)
+  let _ = db.insert(
+    rlsa("1.1.1.1", false, false, [
+      rlink(PointToPoint, "2.2.2.2", "10.0.1.1", 99),
+      rlink(PointToPoint, "2.2.2.2", "10.0.0.1", 10),
+    ]),
+  )
+  let result = compute_spf(db, lid("1.1.1.1"), no_interface)
+  assert_eq(result.routes[0].cost, 10)
+  assert_eq(result.routes[0].next_hops.length(), 1)
+  assert_eq(result.routes[0].next_hops[0].interface, lid("10.0.0.1"))
+}
+
+///|
+test "stub prefixes retain their masks and resolve local interfaces via callback" {
+  let db = @lsdb.Lsdb::new()
+  let _ = db.insert(
+    rlsa("1.1.1.1", false, false, [
+      rlink(StubNetwork, "10.0.0.0", "255.255.0.0", 4),
+      rlink(StubNetwork, "10.0.0.0", "255.255.255.0", 9),
+    ]),
+  )
+  let result = compute_spf(db, lid("1.1.1.1"), fn(_, _) { lid("10.0.0.1") })
+  assert_eq(result.routes.length(), 2)
+  assert_eq(result.routes[0].mask, lid("255.255.255.0"))
+  assert_eq(result.routes[1].mask, lid("255.255.0.0"))
+  assert_eq(result.routes[1].next_hops[0].interface, lid("10.0.0.1"))
+}
+
+///|
+test "network ID may equal a router ID and the Network-LSA advertiser is the DR" {
+  let db = @lsdb.Lsdb::new()
+  let root = lid("1.1.1.1")
+  let network = lid("10.0.1.2")
+  let _ = db.insert(
+    rlsa("1.1.1.1", false, false, [
+      rlink(TransitNetwork, "10.0.1.2", "10.0.1.1", 6),
+      rlink(StubNetwork, "10.0.1.0", "255.255.255.0", 20),
+    ]),
+  )
+  let _ = db.insert(
+    rlsa("10.0.1.2", true, false, [
+      rlink(TransitNetwork, "10.0.1.2", "10.0.1.3", 6),
+    ]),
+  )
+  let _ = db.insert(
+    rlsa("3.3.3.3", false, false, [
+      rlink(TransitNetwork, "10.0.1.2", "10.0.1.2", 6),
+    ]),
+  )
+  network_lsa(
+    network,
+    lid("3.3.3.3"),
+    0xffffff00L,
+    [root, network, lid("3.3.3.3")],
+    db,
+  )
+  let result = compute_spf(db, root, no_interface)
+  assert_eq(result.vertices.length(), 4)
+  assert_eq(result.routes.length(), 2)
+  assert_eq(result.routes[0].next_hops[0].next_router, lid("10.0.1.3"))
+  assert_eq(result.routes[1].paths()[0].advertising_router, lid("3.3.3.3"))
+  assert_eq(result.routes[1].cost, 6)
+}
+
+///|
+test "equal stub costs behind one next hop retain both advertisers" {
+  let db = @lsdb.Lsdb::new()
+  let _ = db.insert(
+    rlsa("1.1.1.1", false, false, [
+      rlink(PointToPoint, "2.2.2.2", "10.0.0.1", 1),
+    ]),
+  )
+  let _ = db.insert(
+    rlsa("2.2.2.2", false, false, [
+      rlink(PointToPoint, "1.1.1.1", "10.0.0.2", 1),
+      rlink(PointToPoint, "3.3.3.3", "10.0.1.1", 1),
+      rlink(StubNetwork, "192.0.2.0", "255.255.255.0", 2),
+    ]),
+  )
+  let _ = db.insert(
+    rlsa("3.3.3.3", false, false, [
+      rlink(PointToPoint, "2.2.2.2", "10.0.1.2", 1),
+      rlink(StubNetwork, "192.0.2.0", "255.255.255.0", 1),
+    ]),
+  )
+  let result = compute_spf(db, lid("1.1.1.1"), no_interface)
+  assert_eq(result.routes.length(), 1)
+  let route = result.routes[0]
+  assert_eq(route.next_hops.length(), 1)
+  assert_eq(route.paths().length(), 2)
+  assert_eq(route.paths()[1].advertising_router, lid("3.3.3.3"))
+  assert_eq(route.advertising_router(), lid("3.3.3.3"))
+}

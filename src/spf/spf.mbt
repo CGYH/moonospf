@@ -67,9 +67,9 @@ fn set_candidate(candidates : Array[Candidate], value : Candidate) -> Unit {
 /// discovered.
 ///
 /// `interface_of` maps a router link to the outgoing interface address that the
-/// next hop calculation (16.1.1) should report. P0 keeps this as a lookup over
-/// the root's own router-LSA links; callers that only need costs can pass a
-/// function returning 0.
+/// next hop calculation (16.1.1) should report. Called with (root, link ID)
+/// for a local stub (whose link data is a mask) or a link without an address.
+/// Return zero when the outgoing interface is unknown.
 pub fn compute_spf(
   db : @lsdb.Lsdb,
   root : Int64,
@@ -187,15 +187,18 @@ pub fn compute_spf(
               continue
             }
             let new_distance = chosen.distance + link.metric
-            let hops = next_hop_for(
-              chosen,
-              neighbor_kind,
-              link.link_id,
-              root,
-              root_links,
-              interface_of,
-              db,
-            )
+            // Only the edge being relaxed contributes a directly attached
+            // interface. A second, more expensive edge is not an ECMP path.
+            let hops = if chosen.id == root {
+              let address = if link.link_data == 0 {
+                interface_of(root, link.link_id)
+              } else {
+                link.link_data
+              }
+              [{ interface: address, next_router: 0L, }]
+            } else {
+              chosen.next_hops.copy()
+            }
             if neighbor_entry.distance < 0 ||
               new_distance < neighbor_entry.distance {
               neighbor_entry.distance = new_distance
@@ -224,9 +227,6 @@ pub fn compute_spf(
               )
           }
           for attached in network.attached_routers {
-            if attached == chosen.id {
-              continue
-            }
             match db.lookup_usable(1, attached, attached) {
               None => ()
               Some(router_lsa) => {
@@ -250,14 +250,8 @@ pub fn compute_spf(
                   continue
                 }
                 let new_distance = chosen.distance // network-to-router cost is zero
-                let hops = next_hop_for(
-                  chosen,
-                  RouterVertex,
-                  attached,
-                  root,
-                  root_links,
-                  interface_of,
-                  db,
+                let hops = broadcast_hops(
+                  chosen, router, root_links, root, interface_of,
                 )
                 if neighbor_entry.distance < 0 ||
                   new_distance < neighbor_entry.distance {
@@ -280,7 +274,7 @@ pub fn compute_spf(
     }
   }
   // Stage 2: stub networks, attached to every reachable router vertex.
-  let stub_routes : Array[SpfRoute] = []
+  let routes = build_routes(db, root, vertices)
   for vertex in vertices {
     if vertex.kind != RouterVertex {
       continue
@@ -302,63 +296,24 @@ pub fn compute_spf(
           let destination = link.link_id & link.link_data
           let cost = vertex.distance + link.metric
           let hops = if vertex.id == root {
-            [{ interface: link.link_data, next_router: 0, }]
+            [{ interface: interface_of(root, link.link_id), next_router: 0L, }]
           } else {
-            next_hops_for_stub(vertex, root, root_links, interface_of)
+            vertex.next_hops
           }
-          let existing = find_stub(stub_routes, destination)
-          match existing {
-            None =>
-              stub_routes.push({
-                destination_kind: RouteNetwork,
-                destination_id: destination,
-                mask: link.link_data,
-                cost,
-                next_hops: sort_next_hops(hops),
-                lsa_origin: lsa.header.key(),
-                equal_paths: route_paths(hops, lsa.header.advertising_router, 0),
-              })
-            Some(index) =>
-              if cost < stub_routes[index].cost {
-                stub_routes.set(index, {
-                  destination_kind: RouteNetwork,
-                  destination_id: destination,
-                  mask: link.link_data,
-                  cost,
-                  next_hops: sort_next_hops(hops),
-                  lsa_origin: lsa.header.key(),
-                  equal_paths: route_paths(
-                    hops,
-                    lsa.header.advertising_router,
-                    0,
-                  ),
-                })
-              } else if cost == stub_routes[index].cost {
-                for hop in hops {
-                  if !has_hop(stub_routes[index].next_hops, hop) {
-                    stub_routes[index] = {
-                      destination_kind: stub_routes[index].destination_kind,
-                      destination_id: stub_routes[index].destination_id,
-                      mask: stub_routes[index].mask,
-                      cost: stub_routes[index].cost,
-                      next_hops: sort_next_hops(
-                        add_hop(stub_routes[index].next_hops, hop),
-                      ),
-                      lsa_origin: stub_routes[index].lsa_origin,
-                      equal_paths: merge_route_paths(
-                        stub_routes[index].equal_paths,
-                        route_paths([hop], lsa.header.advertising_router, 0),
-                      ),
-                    }
-                  }
-                }
-              }
-          }
+          install_stub(routes, {
+            destination_kind: RouteNetwork,
+            destination_id: destination,
+            mask: link.link_data,
+            cost,
+            next_hops: sort_next_hops(hops),
+            lsa_origin: lsa.header.key(),
+            equal_paths: route_paths(hops, lsa.header.advertising_router, 0),
+          })
         }
       }
     }
   }
-  let routes = build_routes(db, root, vertices, stub_routes)
+  sort_routes(routes)
   { root, vertices: sort_vertices(vertices), routes, transit_capability, }
 }
 
@@ -368,47 +323,22 @@ fn has_back_link(
   from : Int64,
   neighbor_kind : VertexKind,
 ) -> Bool {
-  // `neighbor_kind` identifies the LSA we are looking at (the candidate
-  // neighbor), while `from` is the vertex we are expanding. RFC 2328 16.1 step
-  // 2(b) requires the neighbor's LSA to have a link back to `from`.
-  let is_router_lsa = match lsa.body {
-    @lsa.LsaBody::Router(_) => true
-    _ => false
-  }
-  if is_router_lsa {
-    let router = match lsa.body {
-      @lsa.LsaBody::Router(value) => value
-      _ => abort("unreachable")
-    }
-    if neighbor_kind == RouterVertex {
-      // router -> router: the peer needs a point-to-point link back to us.
+  match lsa.body {
+    @lsa.LsaBody::Router(router) => {
       for link in router.links {
-        if link.kind == @lsa.RouterLinkKind::PointToPoint &&
+        if neighbor_kind == RouterVertex &&
+          link.kind == PointToPoint &&
           link.link_id == from {
           return true
         }
       }
       false
-    } else {
-      // network -> router: the router needs a transit link to the network whose
-      // Link State ID is `from`.
-      router_links_to_network(router, from)
     }
-  } else {
-    match lsa.body {
-      @lsa.LsaBody::Network(network) =>
-        if neighbor_kind == NetworkVertex {
-          // router -> network: the network must list the router as attached.
-          network.attached_routers.contains(from)
-        } else {
-          false
-        }
-      _ => false
-    }
+    @lsa.LsaBody::Network(network) =>
+      neighbor_kind == NetworkVertex && network.attached_routers.contains(from)
+    _ => false
   }
 }
-
-///|
 
 ///|
 /// Network-LSAs are keyed by (type, Link State ID, Advertising Router), but the
@@ -453,19 +383,16 @@ fn has_hop(hops : Array[NextHop], hop : NextHop) -> Bool {
 }
 
 ///|
-fn add_hop(hops : Array[NextHop], hop : NextHop) -> Array[NextHop] {
-  let result : Array[NextHop] = []
-  for existing in hops {
-    result.push(existing)
-  }
-  result.push(hop)
-  result
-}
-
-///|
-fn find_stub(routes : Array[SpfRoute], destination : Int64) -> Int32? {
+fn network_index(
+  routes : Array[SpfRoute],
+  destination : Int64,
+  mask : Int64,
+) -> Int32? {
   for index in 0..<routes.length() {
-    if routes[index].destination_id == destination {
+    let route = routes[index]
+    if route.destination_kind == RouteNetwork &&
+      route.destination_id == destination &&
+      route.mask == mask {
       return Some(index)
     }
   }
@@ -473,120 +400,87 @@ fn find_stub(routes : Array[SpfRoute], destination : Int64) -> Int32? {
 }
 
 ///|
-/// RFC 2328 16.1.1 next hop calculation, P0 subset:
-/// - if the parent is the root and the root link is point-to-point or a transit
-///   network, the outgoing interface is that link's interface address;
-/// - if the parent is not the root, inherit the parent's next hops, replacing a
-///   zero next-router placeholder with this router's interface address.
-fn next_hop_for(
-  parent : Candidate,
-  child_kind : VertexKind,
-  child_id : Int64,
-  root : Int64,
-  root_links : Array[@lsa.RouterLink],
-  interface_of : (Int64, Int64) -> Int64,
-  db : @lsdb.Lsdb,
-) -> Array[NextHop] {
-  let hops : Array[NextHop] = []
-  if parent.kind == RouterVertex && parent.id == root {
-    for link in root_links {
-      if link.link_id == child_id &&
-        (
-          link.kind == @lsa.RouterLinkKind::PointToPoint ||
-          link.kind == @lsa.RouterLinkKind::TransitNetwork
-        ) {
-        hops.push({
-          interface: if link.link_data != 0 {
-            link.link_data
-          } else {
-            interface_of(root, child_id)
-          },
-          next_router: 0,
-        })
-      }
+/// Compare a stub with both transit and stub routes. A hop can be shared by
+/// two advertising routers, so merge complete path tuples independently.
+fn install_stub(routes : Array[SpfRoute], candidate : SpfRoute) -> Unit {
+  let index = match
+    network_index(routes, candidate.destination_id, candidate.mask) {
+    None => {
+      routes.push(candidate)
+      return
     }
-    if hops.length() == 0 {
-      hops.push({ interface: interface_of(root, child_id), next_router: 0, })
-    }
-    hops
-  } else if parent.kind == NetworkVertex &&
-    child_kind == RouterVertex &&
-    links_to_transit(root_links, parent.id) {
-    let child_routers : Array[@lsa.RouterLink] = match
-      db.lookup_usable(1, child_id, child_id) {
-      Some(lsa) =>
-        match lsa.body {
-          @lsa.LsaBody::Router(router) => router.links
-          _ => []
-        }
-      None => []
-    }
-    for hop in parent.next_hops {
-      let mut found = false
-      for link in child_routers {
-        if link.kind == @lsa.RouterLinkKind::TransitNetwork &&
-          link.link_id == parent.id {
-          hops.push({ interface: hop.interface, next_router: link.link_data, })
-          found = true
-        }
-      }
-      if !found {
+    Some(i) => i
+  }
+  let old = routes[index]
+  if candidate.cost < old.cost {
+    routes[index] = candidate
+  } else if candidate.cost == old.cost {
+    let hops = old.next_hops.copy()
+    for hop in candidate.next_hops {
+      if !has_hop(hops, hop) {
         hops.push(hop)
       }
     }
-    hops
-  } else {
-    for hop in parent.next_hops {
-      hops.push(hop)
+    let origin = if old.lsa_origin.has_prefix("router|") &&
+      old.advertising_router() < candidate.advertising_router() {
+      candidate.lsa_origin
+    } else {
+      old.lsa_origin
     }
-    if hops.length() == 0 {
-      hops.push({ interface: interface_of(root, child_id), next_router: 0, })
+    routes[index] = {
+      ..old,
+      lsa_origin: origin,
+      next_hops: sort_next_hops(hops),
+      equal_paths: merge_route_paths(old.equal_paths, candidate.equal_paths),
     }
-    hops
   }
 }
 
 ///|
-fn links_to_transit(links : Array[@lsa.RouterLink], network : Int64) -> Bool {
-  for link in links {
-    if link.kind == @lsa.RouterLinkKind::TransitNetwork &&
-      link.link_id == network {
-      return true
-    }
-  }
-  false
-}
-
-///|
-/// Next hops for a stub network: stub links live on a router vertex, so the
-/// next hop is either the router's own interface (when the router is the root)
-/// or the inherited next hop of that router.
-fn next_hops_for_stub(
-  vertex : SpfVertex,
-  root : Int64,
+/// Only a network reached directly from the root supplies the peer's address.
+/// Inherit any indirect paths to that same network without rewriting them.
+fn broadcast_hops(
+  network : Candidate,
+  child : @lsa.RouterLsa,
   root_links : Array[@lsa.RouterLink],
+  root : Int64,
   interface_of : (Int64, Int64) -> Int64,
 ) -> Array[NextHop] {
   let hops : Array[NextHop] = []
-  if vertex.id == root {
-    // The destination is the masked network, not the interface address.
-    // Select only the root link(s) describing this particular stub network.
+  for hop in network.next_hops {
+    let mut direct = false
     for link in root_links {
-      if link.kind == @lsa.RouterLinkKind::StubNetwork &&
-        link.link_id == interface_of(root, vertex.id) {
-        hops.push({ interface: link.link_data, next_router: 0, })
+      if link.kind == TransitNetwork &&
+        link.link_id == network.id &&
+        link.metric == network.distance {
+        let address = if link.link_data == 0 {
+          interface_of(root, network.id)
+        } else {
+          link.link_data
+        }
+        if address == hop.interface && hop.next_router == 0 {
+          direct = true
+          break
+        }
       }
     }
-    if hops.length() == 0 {
-      hops.push({ interface: interface_of(root, vertex.id), next_router: 0, })
-    }
-    hops
-  } else {
-    for hop in vertex.next_hops {
+    if !direct {
       hops.push(hop)
+      continue
     }
-    hops
+    for link in child.links {
+      if link.kind == TransitNetwork && link.link_id == network.id {
+        let peer = NextHop::{
+          interface: hop.interface,
+          next_router: link.link_data,
+        }
+        if !has_hop(hops, peer) {
+          hops.push(peer)
+        }
+      }
+    }
   }
+  hops
 }
 
 ///|
@@ -594,7 +488,6 @@ fn build_routes(
   db : @lsdb.Lsdb,
   root : Int64,
   vertices : Array[SpfVertex],
-  stub_routes : Array[SpfRoute],
 ) -> Array[SpfRoute] {
   let routes : Array[SpfRoute] = []
   for vertex in vertices {
@@ -625,25 +518,31 @@ fn build_routes(
               @lsa.LsaBody::Network(network) => network.network_mask
               _ => 0L
             }
-            routes.push({
+            let route : SpfRoute = {
               destination_kind: RouteNetwork,
               destination_id: vertex.id & mask,
               mask,
               cost: vertex.distance,
               next_hops: sort_next_hops(vertex.next_hops),
               lsa_origin: lsa.header.key(),
-              equal_paths: route_paths(vertex.next_hops, vertex.id, 0),
-            })
+              equal_paths: route_paths(
+                vertex.next_hops,
+                lsa.header.advertising_router,
+                0,
+              ),
+            }
+            // Vertices arrive by distance then ID. On a tie the higher
+            // network Link State ID wins (16.1 step 4).
+            match network_index(routes, route.destination_id, mask) {
+              None => routes.push(route)
+              Some(i) => if route.cost == routes[i].cost { routes[i] = route }
+            }
           }
           None => ()
         }
       }
     }
   }
-  for stub in stub_routes {
-    routes.push(stub)
-  }
-  sort_routes(routes)
   routes
 }
 
@@ -682,21 +581,23 @@ fn vertex_before(left : SpfVertex, right : SpfVertex) -> Bool {
 fn sort_routes(routes : Array[SpfRoute]) -> Unit {
   for i in 1..<routes.length() {
     let mut j = i
-    while j > 0 &&
-          (
-            routes[j - 1].destination_kind.name() >
-            routes[j].destination_kind.name() ||
-            (
-              routes[j - 1].destination_kind.name() ==
-              routes[j].destination_kind.name() &&
-              routes[j - 1].destination_id > routes[j].destination_id
-            )
-          ) {
+    while j > 0 && spf_route_before(routes[j], routes[j - 1]) {
       let tmp = routes[j - 1]
       routes.set(j - 1, routes[j])
       routes.set(j, tmp)
       j = j - 1
     }
+  }
+}
+
+///|
+fn spf_route_before(left : SpfRoute, right : SpfRoute) -> Bool {
+  if left.destination_kind != right.destination_kind {
+    left.destination_kind == RouteRouter
+  } else if left.destination_id != right.destination_id {
+    left.destination_id < right.destination_id
+  } else {
+    left.mask > right.mask
   }
 }
 

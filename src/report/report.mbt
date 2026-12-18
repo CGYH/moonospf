@@ -264,6 +264,7 @@ pub fn spf_json(result : @spf.SpfResult) -> String {
           "destination",
           @json.json_escape(@bytes.dotted_quad(route.destination_id)),
         ),
+        ("mask", @json.json_escape(@bytes.dotted_quad(route.mask))),
         ("cost", route.cost.to_string()),
         ("next_hops", next_hops_json(route.next_hops)),
         ("lsa_origin", @json.json_escape(route.lsa_origin)),
