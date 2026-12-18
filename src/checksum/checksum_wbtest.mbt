@@ -81,3 +81,9 @@ test "fletcher checksum refuses a short LSA" {
   }
   assert_eq(outcome, "truncated")
 }
+
+///|
+test "internet checksum folds large buffers without signed overflow" {
+  assert_eq(internet_checksum(Bytes::make(131072, 255)), 0)
+  assert_eq(internet_checksum(Bytes::make(131073, 255)), 255)
+}

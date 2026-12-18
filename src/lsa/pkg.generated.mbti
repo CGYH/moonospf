@@ -16,11 +16,15 @@ pub fn encode_lsa(Lsa) -> Bytes
 
 pub fn encode_lsa_body(LsaBody) -> Bytes
 
+pub fn encode_lsa_checked(Lsa) -> Bytes raise @bytes.OspfError
+
 pub fn router_link_kind_name(RouterLinkKind) -> String
 
 pub fn validate_hello_options(Options, Options) -> Array[String]
 
 pub fn validate_lsa_options(Lsa, Bool) -> Array[String]
+
+pub fn validate_wire_header(LsaHeader, embedded~ : Bool) -> Unit raise @bytes.OspfError
 
 // Errors
 

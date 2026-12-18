@@ -2,6 +2,10 @@
 package "CGYH/moonospf/src/bytes"
 
 // Values
+pub fn check_u32(String, Int64) -> Unit raise OspfError
+
+pub fn check_uint(String, Int32, Int32) -> Unit raise OspfError
+
 pub fn dotted_quad(Int64) -> String
 
 pub fn from_hex(String) -> Bytes?

@@ -205,3 +205,55 @@ test "oversized Hello cannot wrap the 16-bit packet length" {
     _ => fail("expected Hello")
   }
 }
+
+///|
+test "packet encoder validates body tags and integer widths" {
+  let example = hello_packet(0, Bytes::make(8, 0))
+  if example is Hello(header, hello) {
+    let bad : Array[Packet] = [
+      Hello({ ..header, packet_type: LinkStateAck, }, hello),
+      Hello({ ..header, version: 3, }, hello),
+      Hello(header, { ..hello, router_priority: 256, }),
+      Hello(header, { ..hello, neighbors: [-1L], }),
+    ]
+    for packet in bad {
+      let rejected = try {
+        let _ = encode_packet(packet)
+        false
+      } catch {
+        _ => true
+      }
+      assert_true(rejected)
+    }
+  } else {
+    fail("expected test Hello")
+  }
+}
+
+///|
+test "offline Null auth rejects extra bytes even when the declared PDU checksum matches" {
+  let writer = @bytes.ByteWriter::new()
+  writer.bytes(encode_packet(hello_packet(0, Bytes::make(8, 0))))
+  writer.u8(1)
+  let verdict = verify_offline_authentication(
+    writer.to_bytes(),
+    0,
+    Bytes::make(0, 0),
+    0,
+  )
+  assert_true(verdict is Rejected(_))
+}
+
+///|
+test "strict decode requires a zero cryptographic checksum" {
+  let wire = @bytes.from_hex(
+    "0201002c0101010100000000000100020000011000000001ffffff00000a0201000000280000000000000000",
+  ).unwrap()
+  let field = try {
+    let _ = decode_packet(wire, @lsa.DecodeOptions::strict())
+    ""
+  } catch {
+    error => error.field_name()
+  }
+  assert_eq(field, "packet.checksum")
+}

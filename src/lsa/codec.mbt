@@ -80,7 +80,12 @@ pub fn decode_lsa(
     )
   }
   if options.verify_checksum {
-    let ok = @checksum.verify_lsa_checksum(bytes) catch { _ => false }
+    let slice = if header.length == bytes.length() {
+      bytes
+    } else {
+      @bytes.from_view(bytes, 0, header.length).unwrap()
+    }
+    let ok = @checksum.verify_lsa_checksum(slice) catch { _ => false }
     if !ok {
       raise @bytes.ChecksumMismatch("lsa")
     }
@@ -221,7 +226,7 @@ pub fn LsaBody::reencode_for_comparison(self : LsaBody) -> Bytes {
 }
 
 ///|
-/// Encodes an LSA header followed by its body. `length` and `checksum` in the
+/// Encodes a trusted LSA. Use encode_lsa_checked for caller-built values. `length` and `checksum` in the
 /// header are recomputed, so callers may pass placeholders.
 pub fn encode_lsa(lsa : Lsa) -> Bytes {
   let writer = @bytes.ByteWriter::new()

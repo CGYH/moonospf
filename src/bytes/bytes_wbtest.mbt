@@ -97,3 +97,14 @@ test "writer masks out-of-range values" {
 test "peek avoids overflowing a large offset" {
   assert_eq(peek_u16(Bytes::make(2, 0), 0x7fffffff), None)
 }
+
+///|
+test "writer ignores invalid patch offsets without wraparound" {
+  let writer = ByteWriter::new()
+  writer.u32(0x01020304L)
+  for offset in [-1, 3, 0x7fffffff] {
+    writer.patch_u16(offset, 0)
+    writer.patch_u24(offset, 0)
+  }
+  assert_eq(to_hex(writer.to_bytes()), "01020304")
+}

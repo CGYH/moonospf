@@ -223,3 +223,57 @@ test "A.4.5 the first external metric allows only the E bit" {
   }
   assert_eq(field, "external.tos")
 }
+
+///|
+test "checked encoder rejects invalid tags, lengths, field widths and reserved sequence" {
+  let network = lsa_from_hex(
+    "00010202c0a8aa08c0a8aa088000000137b70020ffffff00c0a8aa03c0a8aa08",
+  )
+  assert_eq(encode_lsa_checked(network), encode_lsa(network))
+  let header = network.header
+  let summary : SummaryLsa = {
+    network_mask: 0xffffff00L,
+    metric: 10,
+    tos_blocks: [],
+  }
+  let invalid_lsas : Array[Lsa] = [
+    { ..network, header: { ..header, sequence: 0x80000000L, }, },
+    { ..network, header: { ..header, advertising_router: 0x100000000L, }, },
+    { ..network, header: { ..header, ls_age: 3601, }, },
+    { ..network, body: Summary(summary), },
+    { header: { ..header, ls_type: SummaryAsbr, }, body: Summary(summary), },
+    {
+      header: { ..header, ls_type: SummaryIp, },
+      body: Summary({ ..summary, metric: 0x1000000, }),
+    },
+    {
+      header: { ..header, ls_type: SummaryIp, },
+      body: Summary({ ..summary, tos_blocks: [Bytes::make(3, 0)], }),
+    },
+    {
+      header: { ..header, ls_type: Other(9), },
+      body: Unknown(Bytes::make(65516, 0)),
+    },
+  ]
+  for invalid in invalid_lsas {
+    let rejected = try {
+      let _ = encode_lsa_checked(invalid)
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
+test "optional checksum with non-strict length only covers the declared LSA" {
+  let bytes = @bytes.from_hex(
+    "00010202c0a8aa08c0a8aa088000000137b70020ffffff00c0a8aa03c0a8aa08ffff",
+  ).unwrap()
+  let decoded = decode_lsa(bytes, {
+    strict_length: false,
+    verify_checksum: true,
+  })
+  assert_eq(decoded.header.length, 32)
+}

@@ -8,6 +8,21 @@
 pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
   let header = packet.header()
   validate_auth_fields(header.auth_type, header.authentication)
+  let code = match packet {
+    Hello(_, _) => 1
+    DatabaseDescription(_, _) => 2
+    LinkStateRequest(_, _) => 3
+    LinkStateUpdate(_, _) => 4
+    LinkStateAck(_, _) => 5
+  }
+  if header.version != 2 {
+    raise @bytes.InvalidValue("packet.version", "expected OSPFv2")
+  }
+  if header.packet_type.code() != code {
+    raise @bytes.InvalidValue("packet.type", "header and body disagree")
+  }
+  @bytes.check_u32("packet.router_id", header.router_id)
+  @bytes.check_u32("packet.area_id", header.area_id)
   let writer = @bytes.ByteWriter::new()
   writer.u8(2)
   writer.u8(header.packet_type.code())
@@ -19,6 +34,16 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
   writer.bytes(header.authentication)
   match packet {
     Hello(_, hello) => {
+      @bytes.check_u32("hello.network_mask", hello.network_mask)
+      @bytes.check_uint("hello.hello_interval", hello.hello_interval, 65535)
+      @bytes.check_uint("hello.options", hello.options, 255)
+      @bytes.check_uint("hello.router_priority", hello.router_priority, 255)
+      @bytes.check_u32("hello.router_dead_interval", hello.router_dead_interval)
+      @bytes.check_u32("hello.designated_router", hello.designated_router)
+      @bytes.check_u32(
+        "hello.backup_designated_router",
+        hello.backup_designated_router,
+      )
       writer.u32(hello.network_mask)
       writer.u16(hello.hello_interval)
       writer.u8(hello.options)
@@ -27,10 +52,14 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
       writer.u32(hello.designated_router)
       writer.u32(hello.backup_designated_router)
       for neighbor in hello.neighbors {
+        @bytes.check_u32("hello.neighbor", neighbor)
         writer.u32(neighbor)
       }
     }
     DatabaseDescription(_, dd) => {
+      @bytes.check_uint("dd.interface_mtu", dd.interface_mtu, 65535)
+      @bytes.check_uint("dd.options", dd.options, 255)
+      @bytes.check_u32("dd.sequence", dd.dd_sequence)
       writer.u16(dd.interface_mtu)
       writer.u8(dd.options)
       let flags = (if dd.i_bit { 0x04 } else { 0 }) +
@@ -44,6 +73,9 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
     }
     LinkStateRequest(_, requests) =>
       for request in requests {
+        @bytes.check_u32("lsr.ls_type", request.ls_type)
+        @bytes.check_u32("lsr.link_state_id", request.link_state_id)
+        @bytes.check_u32("lsr.advertising_router", request.advertising_router)
         writer.u32(request.ls_type)
         writer.u32(request.link_state_id)
         writer.u32(request.advertising_router)
@@ -51,7 +83,7 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
     LinkStateUpdate(_, update) => {
       writer.u32(update.lsas.length().to_int64())
       for lsa in update.lsas {
-        writer.bytes(@lsa.encode_lsa(lsa))
+        writer.bytes(@lsa.encode_lsa_checked(lsa))
       }
     }
     LinkStateAck(_, headers) =>
@@ -80,7 +112,8 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
 fn write_lsa_header(
   writer : @bytes.ByteWriter,
   header : @lsa.LsaHeader,
-) -> Unit {
+) -> Unit raise @bytes.OspfError {
+  @lsa.validate_wire_header(header, embedded=true)
   writer.u16(header.ls_age)
   writer.u8(header.options)
   writer.u8(header.ls_type.code())

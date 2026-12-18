@@ -7,6 +7,8 @@ pub fn internet_checksum(data : Bytes) -> Int32 {
   let mut index = 0
   while index + 1 < data.length() {
     sum = sum + (data.at(index).to_int() << 8) + data.at(index + 1).to_int()
+    // Fold on every word so the public helper also accepts buffers over 64 KiB.
+    sum = (sum & 0xffff) + (sum >> 16)
     index = index + 2
   }
   if index < data.length() {
@@ -33,7 +35,7 @@ pub fn fletcher_checksum(data : Bytes) -> Int32 {
     c1 = (c1 + c0) % 255
   }
   let len = data.length()
-  let mut x = ((len - 15) * c0 - c1) % 255
+  let mut x = ((len - 15) % 255 * c0 - c1) % 255
   if x <= 0 {
     x = x + 255
   }

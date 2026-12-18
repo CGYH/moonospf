@@ -106,6 +106,9 @@ pub fn verify_offline_authentication(
   }
   match auth_type {
     0 | 1 => {
+      if packet_length != pdu.length() {
+        return Rejected("unexpected authentication trailer")
+      }
       if !@checksum.verify_packet_checksum(body) {
         return Rejected("packet checksum mismatch")
       }

@@ -60,7 +60,7 @@ pub fn ByteWriter::patch_u16(
   offset : Int32,
   value : Int32,
 ) -> Unit {
-  if offset + 1 < self.buf.length() {
+  if offset >= 0 && offset <= self.buf.length() - 2 {
     self.buf.set(offset, ((value >> 8) & 0xFF).to_byte())
     self.buf.set(offset + 1, (value & 0xFF).to_byte())
   }
@@ -73,9 +73,29 @@ pub fn ByteWriter::patch_u24(
   offset : Int32,
   value : Int32,
 ) -> Unit {
-  if offset + 2 < self.buf.length() {
+  if offset >= 0 && offset <= self.buf.length() - 3 {
     self.buf.set(offset, ((value >> 16) & 0xFF).to_byte())
     self.buf.set(offset + 1, ((value >> 8) & 0xFF).to_byte())
     self.buf.set(offset + 2, (value & 0xFF).to_byte())
+  }
+}
+
+///|
+/// Protocol encoders check field widths before using the low-level writer,
+/// whose numeric operations intentionally retain only the low bits.
+pub fn check_uint(
+  field : String,
+  value : Int32,
+  maximum : Int32,
+) -> Unit raise OspfError {
+  if value < 0 || value > maximum {
+    raise InvalidValue(field, "outside unsigned field range")
+  }
+}
+
+///|
+pub fn check_u32(field : String, value : Int64) -> Unit raise OspfError {
+  if value < 0 || value > 0xffffffffL {
+    raise InvalidValue(field, "outside unsigned 32-bit range")
   }
 }

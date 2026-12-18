@@ -43,6 +43,11 @@ pub fn decode_packet(
   let auth_type = reader.u16("packet.auth_type")
   let authentication = reader.bytes("packet.authentication", 8)
   validate_auth_fields(auth_type, authentication)
+  if options.verify_checksum && auth_type == 2 && checksum != 0 {
+    raise @bytes.InvalidValue(
+      "packet.checksum", "must be zero for cryptographic authentication",
+    )
+  }
   if options.verify_checksum &&
     auth_type != 2 &&
     !@checksum.verify_packet_checksum(
