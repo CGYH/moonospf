@@ -35,10 +35,18 @@ pub fn parse_multarea_fixture(
     Ok(value) => value
     Err(message) => return Err(message)
   }
+  if area_values.is_empty() {
+    return Err("areas must not be empty")
+  }
   let areas : Array[@spf.AreaInput] = []
   for area_index in 0..<area_values.length() {
     match multarea_area_from_json(area_values[area_index], area_index) {
-      Ok(area) => areas.push(area)
+      Ok(area) => {
+        if areas.any(fn(a) { a.area_id == area.area_id }) {
+          return Err("areas[" + area_index.to_string() + "]: duplicate area_id")
+        }
+        areas.push(area)
+      }
       Err(message) => return Err(message)
     }
   }
@@ -67,7 +75,12 @@ fn multarea_area_from_json(
   for lsa_index in 0..<lsa_values.length() {
     match multarea_lsa_from_json(lsa_values[lsa_index], lsa_index) {
       Ok(lsa) => {
-        let _ = db.insert(lsa)
+        if lsa.header.ls_type == AsExternal {
+          return Err(prefix + ": put Type 5 in externals")
+        }
+        if db.insert(lsa) {
+          return Err(prefix + ": duplicate LSA identity in snapshot")
+        }
       }
       Err(message) => return Err(prefix + ".lsas: " + message)
     }
@@ -126,6 +139,9 @@ fn multarea_range_from_json(
     Ok(value) => value
     Err(message) => return Err(prefix + ": " + message)
   }
+  if !valid_mask(mask) || (range_prefix & mask) != range_prefix {
+    return Err(prefix + ": invalid range prefix/mask")
+  }
   let active = match object.get("active") {
     Some(True) => true
     Some(False) => false
@@ -178,18 +194,16 @@ fn multarea_extended_lsa(
     Ok(value) => value
     Err(message) => return Err(prefix + ": " + message)
   }
-  let metric = match object.get("metric") {
-    Some(Number(value, ..)) => value.to_int()
-    _ => return Err(prefix + ": metric must be a number")
+  if !valid_mask(mask) || (type_name == "summary_asbr" && mask != 0L) {
+    return Err(prefix + ": invalid mask for " + type_name)
   }
-  let sequence = match object.get("seq") {
-    Some(String(text)) =>
-      match parse_int64(text) {
-        Some(value) => value
-        None => return Err(prefix + ": seq is not an integer")
-      }
-    Some(_) => return Err(prefix + ": seq must be a string")
-    None => 0x80000001L
+  let metric = match integer_field(object, "metric", 0xffffffL, None) {
+    Ok(n) => n.to_int()
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  let (age, options, sequence) = match header_fields(object) {
+    Ok(values) => values
+    Err(message) => return Err(prefix + ": " + message)
   }
   let type_code = match type_name {
     "summary_ip" => 3
@@ -197,8 +211,8 @@ fn multarea_extended_lsa(
     _ => 5
   }
   let header = @lsa.LsaHeader::{
-    ls_age: optional_int(object, "age", 1),
-    options: optional_int(object, "options", 2),
+    ls_age: age,
+    options,
     ls_type: @lsa.LsaType::from_code(type_code),
     link_state_id: lsid,
     advertising_router: adv,
@@ -211,10 +225,13 @@ fn multarea_extended_lsa(
       Ok(value) => value
       Err(message) => return Err(prefix + ": " + message)
     }
-    let external_route_tag = match object.get("external_route_tag") {
-      Some(Number(value, ..)) => value.to_int64()
-      Some(_) => return Err(prefix + ": external_route_tag must be a number")
-      None => 0L
+    if !valid_flag(object, "e") {
+      return Err(prefix + ": e must be boolean")
+    }
+    let external_route_tag = match
+      integer_field(object, "external_route_tag", 0xffffffffL, Some(0L)) {
+      Ok(value) => value
+      Err(message) => return Err(prefix + ": " + message)
     }
     Ok({
       header,

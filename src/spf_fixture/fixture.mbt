@@ -12,8 +12,8 @@
 ///   ]
 /// }
 ///
-/// The parser is deliberately small and strict: it accepts exactly the fields it
-/// documents, rejects unknown keys, and reports the first problem with a path.
+/// Additional metadata (such as case_id and expect) is ignored. Fields used
+/// by the computation are checked before converting numbers to integers.
 pub fn parse_spf_fixture(text : String) -> Result[(@lsdb.Lsdb, Int64), String] {
   let json = Ok(@json.parse(text)) catch {
     _ => Err("fixture is not valid JSON")
@@ -40,9 +40,14 @@ pub fn parse_spf_fixture(text : String) -> Result[(@lsdb.Lsdb, Int64), String] {
       let db = @lsdb.Lsdb::new()
       for index in 0..<lsa_values.length() {
         match lsa_from_json(lsa_values[index], index) {
-          Ok(lsa) => {
-            let _ = db.insert(lsa)
-          }
+          Ok(lsa) =>
+            if db.insert(lsa) {
+              return Err(
+                "lsas[" +
+                index.to_string() +
+                "]: duplicate identity in snapshot",
+              )
+            }
           Err(message) => return Err(message)
         }
       }
@@ -64,15 +69,63 @@ fn required_string(
 }
 
 ///|
-fn optional_int(
+/// All supported numeric fields are at most 32 bits. Check the range before
+/// conversion so NaN, infinity and values above the field width cannot wrap.
+fn integer_field(
   object : Map[String, Json],
   key : String,
-  default : Int32,
-) -> Int32 {
+  maximum : Int64,
+  default : Int64?,
+) -> Result[Int64, String] {
   match object.get(key) {
-    Some(Number(value, ..)) => value.to_int()
-    _ => default
+    Some(Number(value, ..)) =>
+      if value >= 0.0 &&
+        value <= maximum.to_double() &&
+        value.to_int64().to_double() == value {
+        Ok(value.to_int64())
+      } else {
+        Err(key + " must be an integer in 0.." + maximum.to_string())
+      }
+    None =>
+      match default {
+        Some(value) => Ok(value)
+        None => Err("missing " + key)
+      }
+    _ => Err(key + " must be a number")
   }
+}
+
+///|
+fn header_fields(
+  object : Map[String, Json],
+) -> Result[(Int32, Int32, Int64), String] {
+  let age = match integer_field(object, "age", 3600L, Some(1L)) {
+    Ok(n) => n.to_int()
+    Err(message) => return Err(message)
+  }
+  let options = match integer_field(object, "options", 255L, Some(2L)) {
+    Ok(n) => n.to_int()
+    Err(message) => return Err(message)
+  }
+  let seq = match object.get("seq") {
+    None => @lsdb.INITIAL_SEQUENCE
+    Some(String(text)) =>
+      match parse_int64(text) {
+        Some(n) => n
+        None => return Err("seq must be an unsigned 32-bit decimal string")
+      }
+    _ => return Err("seq must be a string")
+  }
+  @lsdb.validate_sequence(seq) catch {
+    error => return Err(error.message())
+  }
+  Ok((age, options, seq))
+}
+
+///|
+fn valid_mask(mask : Int64) -> Bool {
+  let host = 0xffffffffL - mask
+  (host & (host + 1L)) == 0
 }
 
 ///|
@@ -105,16 +158,10 @@ fn lsa_from_json(value : Json, index : Int32) -> Result[@lsa.Lsa, String] {
     Ok(value) => value
     Err(message) => return Err("lsas[" + index.to_string() + "]: " + message)
   }
-  let age = optional_int(object, "age", 1)
-  let options = optional_int(object, "options", 2)
-  let sequence = match object.get("seq") {
-    Some(String(text)) =>
-      match parse_int64(text) {
-        Some(value) => value
-        None =>
-          return Err("lsas[" + index.to_string() + "]: seq is not an integer")
-      }
-    _ => 0x80000001L
+  let prefix = "lsas[" + index.to_string() + "]"
+  let (age, options, sequence) = match header_fields(object) {
+    Ok(values) => values
+    Err(message) => return Err(prefix + ": " + message)
   }
   let header = @lsa.LsaHeader::{
     ls_age: age,
@@ -128,9 +175,18 @@ fn lsa_from_json(value : Json, index : Int32) -> Result[@lsa.Lsa, String] {
   }
   match type_name {
     "router" => {
+      if lsid != adv {
+        return Err(prefix + ": router lsid must equal adv")
+      }
       let flags = match object.get("flags") {
         Some(Object(value)) => value
-        _ => Map([])
+        None => Map([])
+        _ => return Err(prefix + ": flags must be an object")
+      }
+      for key in ["v", "b", "e"] {
+        if !valid_flag(flags, key) {
+          return Err(prefix + ": flags." + key + " must be boolean")
+        }
       }
       let links_json = match required_array(object, "links") {
         Ok(value) => value
@@ -159,6 +215,9 @@ fn lsa_from_json(value : Json, index : Int32) -> Result[@lsa.Lsa, String] {
         Ok(value) => value
         Err(message) =>
           return Err("lsas[" + index.to_string() + "]: " + message)
+      }
+      if !valid_mask(mask) {
+        return Err(prefix + ": invalid network mask")
       }
       let attached_json = match required_array(object, "attached") {
         Ok(value) => value
@@ -215,6 +274,14 @@ fn type_code(name : String) -> Int32 {
 }
 
 ///|
+fn valid_flag(object : Map[String, Json], key : String) -> Bool {
+  match object.get(key) {
+    None | Some(True) | Some(False) => true
+    _ => false
+  }
+}
+
+///|
 fn flag(object : Map[String, Json], key : String) -> Bool {
   match object.get(key) {
     Some(True) => true
@@ -248,6 +315,9 @@ fn parse_int64(text : String) -> Int64? {
       return None
     }
     value = value * 10L + (code - 48).to_int64()
+    if value > 0xffffffffL {
+      return None
+    }
   }
   Some(value)
 }
@@ -286,9 +356,15 @@ fn router_link_from_json(
     Ok(value) => value
     Err(message) => return Err(prefix + ": " + message)
   }
-  let metric = match object.get("metric") {
-    Some(Number(value, ..)) => value.to_int()
-    _ => return Err(prefix + ": metric must be a number")
+  if kind == StubNetwork && !valid_mask(link_data) {
+    return Err(prefix + ": invalid stub mask")
+  }
+  let metric = match integer_field(object, "metric", 65535L, None) {
+    Ok(n) => n.to_int()
+    Err(message) => return Err(prefix + ": " + message)
+  }
+  if metric == 0 && kind != StubNetwork {
+    return Err(prefix + ": transit link cost must be positive")
   }
   Ok({ link_id, link_data, kind, metric, tos_blocks: [], })
 }
