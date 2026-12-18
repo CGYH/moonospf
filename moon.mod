@@ -1,7 +1,7 @@
-// moonospf: pure MoonBit OSPFv2 offline packet/LSA codecs and multi-area route computation.
+// moonospf: pure MoonBit OSPFv2 offline packet/LSA codecs, capture replay and multi-area route computation.
 name = "CGYH/moonospf"
 
-version = "0.1.7"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -13,4 +13,4 @@ keywords = [ "ospf", "ospfv2", "rfc2328", "routing", "protocol" ]
 
 preferred_target = "wasm"
 
-description = "Pure MoonBit OSPFv2 offline packet/LSA codecs and multi-area route computation (RFC 2328 sections 16.1-16.6) with reproducible acceptance fixtures."
+description = "Pure MoonBit OSPFv2 offline packet/LSA codecs, capture replay and multi-area route computation (RFC 2328 sections 16.1-16.6) with reproducible acceptance fixtures."

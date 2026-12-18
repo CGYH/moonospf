@@ -1,168 +1,90 @@
 # moonospf
 
-纯 MoonBit 的 **OSPFv2（RFC 2328, April 1998）离线工具库**：报文/LSA 编解码、
-多区域与 AS-external 路由计算（§16.1–§16.6）。无网络 I/O、无硬件依赖，
-可在 `wasm` / `wasm-gc` / `js` / `native` 四个后端运行。
+纯 MoonBit 的 OSPFv2 离线工具库。给它一组报文字节，可以查看每个字段、验证校验和，把链路状态更新安装到数据库，再计算从指定路由器出发的路由表。也可以直接给出 JSON 拓扑，检查多区域路径、外部路由和等价下一跳。
 
-**本版本为最终定位**：OSPFv2 离线报文/LSA 编解码与多区域路由计算工具。
-已实现报文/LSA 编解码、单区域与多区域 SPF、inter-area/transit/AS-external
-计算与增量更新（能力边界详见 [CONFORMANCE.md](CONFORMANCE.md) 与
-[docs/compliance.md](docs/compliance.md)）。
-本库不发送/接收报文，**不声明**与任何厂商设备互操作，**不声明**通过
-IETF 一致性测试，**不是** RFC 2328 全量实现，也不承诺后续开发。
+适用于抓包复盘、路由算法教学和控制面回归测试。核心库只依赖 MoonBit 标准库，支持 native、js、wasm 和 wasm-gc。文件命令行工具使用 native。所有计算都在本地进行，无需路由器或网络权限。
 
-## 目标
+## 从源码运行
 
-| 模块 | 覆盖 | 标准锚点 |
-|---|---|---|
-| 报文 | 公共包头 + Hello / DD / LSR / LSU / LSAck | §A.3.1–§A.3.6 |
-| LSA | LSA 头 + Router / Network / Summary(3,4) / AS-external(5) | §A.4.1–§A.4.5 |
-| 校验 | Internet checksum + Fletcher checksum | §A.3.1、§12.1.7 |
-| 单区域 SPF | 两阶段 Dijkstra、transit 网络条目、下一跳、完整 ECMP | §16.1、§16.1.1、§16.8 |
-| 多区域路由 | inter-area、transit 摘要改善、AS-external E1/E2/FA、目的粒度增量更新 | §16.2–§16.6 |
-| LSDB | 按 (type, LSID, adv) 身份存取、MaxAge 过滤、新旧判定与安装 | §12.1、§13.1–§13.2、§B |
-| 离线认证 | Null / Simple password 检查；Cryptographic 字段与重放窗口（不含 MD5） | §D.1–§D.5 |
+在 [moonospf 源码仓库](https://github.com/CGYH/moonospf) 根目录使用 `moonc >= 1.0.0-rc1`。当前源码版本为 `0.2.0`。下面的回放功能需要此版本源码。
 
-## 安装
+```sh
+moon update
+moon run examples/hello --target native
+moon run cmd/moonospf --target native -- replay 192.168.170.8 fixtures/packets/ospf-cap.json
+moon run cmd/moonospf --target native -- multarea fixtures/multarea/external-forwarding.json
+```
 
-作为依赖使用（mooncakes 发布后）：
+| 命令 | 可以核对的结果 |
+|---|---|
+| `examples/hello` | 严格解码并逐字节往返后，输出 `hello 1.1.1.1` |
+| `replay` | 31 个报文中有 8 个 LSU。安装 16 条新记录，替换 2 条，忽略 1 条重复。最终到 `192.168.170.0/24` 的成本为 10 |
+| `multarea` | E1 成本为 27。E2 通过更长的 /24 前缀转发，内部成本为 15，外部度量为 7 |
 
-```bash
+[六个可复现实例](docs/examples/representative-cases.md) 给出输入出处、推导和输出。[输入格式](docs/fixtures.md) 说明如何换成自己的数据。
+
+## 在其他 MoonBit 项目使用
+
+在已有模块中安装 [Mooncakes 上的发行版](https://mooncakes.io/docs/CGYH/moonospf)。`0.1.7` 支持下面的 Hello 示例，未包含本次路由修复或 `replay`。本轮源码的变化和迁移方式见 [CHANGELOG](CHANGELOG.md)。
+
+```sh
 moon add CGYH/moonospf@0.1.7
 ```
 
-本地开发：
+将 [examples/hello/moon.pkg](examples/hello/moon.pkg) 和 [main.mbt](examples/hello/main.mbt) 放入模块的 `examples/hello` 目录，执行 `moon run examples/hello --target native`。示例完整导入 `src/bytes`、`src/lsa` 和 `src/packet`。核心调用如下。
 
-```bash
-git clone https://github.com/CGYH/moonospf
-cd moonospf
-moon update
-moon check --target all --deny-warn
-moon test --target all
+```moonbit
+let packet = @packet.decode_packet(data, @lsa.DecodeOptions::strict()) catch {
+  error => abort(error.message())
+}
+println(packet.type_name())
 ```
 
-工具链要求：`moonc >= 1.0.0-rc1`（记录在 `.moonc-minimum`；实测版本见
-`docs/acceptance.md`）。
+`data` 是不含以太网和 IP 头的 `Bytes`。示例使用固定输入，应用接收外部数据时应处理 `OspfError`，可通过 `code()` 和 `field_name()` 定位问题。
 
-## 使用
+## 选择入口
 
-### 解码一个 PDU
+| 输入和用途 | MoonBit 入口 | 规则 |
+|---|---|---|
+| 五类报文的解码与重编码 | [packet](src/packet/pkg.generated.mbti) · `decode_packet` / `encode_packet` | RFC 2328 A.3 |
+| Type 1–5 LSA 与 Options | [lsa](src/lsa/pkg.generated.mbti) · `decode_lsa` / `encode_lsa_checked` | A.2、A.4、12.1 |
+| 比较同一 LSA 的多个实例 | [lsdb](src/lsdb/pkg.generated.mbti) · `compare_recency` / `Lsdb::install` | 13.1–13.2 |
+| 顺序回放报文 | [replay](src/replay/pkg.generated.mbti) · `parse_capture` / `replay` | 严格解码、按区域安装、计算最终快照 |
+| 单区域 SPF 和多区域路由 | [spf](src/spf/pkg.generated.mbti) · `compute_spf` / `RouteTable::compute` | 16.1–16.4、16.8 |
+| 更新摘要和外部路由 | `incremental_summary` / `incremental_external` | 16.5–16.6，先修改输入快照 |
+| 确定性 JSON 及验收 | [report](src/report/pkg.generated.mbti) / [acceptance](src/acceptance/pkg.generated.mbti) | 顺序固定、无时间戳 |
 
-```bash
-moon run cmd/moonospf --target native -- decode-hex <hex>
-```
+### 其他命令
 
-示例（提取自 Wireshark SampleCaptures `ospf.cap` 的第 1 个 Hello）：
-
-```bash
-moon run cmd/moonospf --target native -- decode-hex \
-0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000
-```
-
-输出为确定性 JSON：
-
-```json
-{"ok":true,"packet":{"type":"hello","version":2,"packet_length":44,
-"router_id":"192.168.170.8","area_id":"0.0.0.1","checksum":"0x273b",
-"auth_type":0,"authentication":"0000000000000000",
-"network_mask":"255.255.255.0","hello_interval":10,"options":2,
-"router_priority":1,"router_dead_interval":40,
-"designated_router":"192.168.170.8","backup_designated_router":"0.0.0.0",
-"neighbors":[]}}
-```
-
-### 计算单区域 SPF
-
-```bash
+```sh
+moon run cmd/moonospf --target native -- decode-hex 0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000
 moon run cmd/moonospf --target native -- spf fixtures/spf/four-node.json
-```
-
-### 计算多区域路由
-
-```bash
 moon run cmd/moonospf --target native -- multarea fixtures/multarea/interarea-ecmp.json
 ```
 
-输出 inter-area ECMP 的完整路径三元组；输入、实跑结果和成本对照见
-[多区域案例](docs/examples/representative-cases.md#案例四多区域-ecmp162--168)。
+`decode-packet <file>` 接收单个二进制 PDU。`decode-hex` 和 `decode-packet` 正常完成一次协议判定时退出码为 0，调用方需检查 JSON 中的 `ok`。文件、输入格式、路由计算、验收失败或报告漂移返回 1，命令用法错误返回 2。简单口令在 JSON 中显示为 `[redacted]`。
 
-### 跑验收
+## 复核结果
 
-```bash
-moon run cmd/moonospf --target native -- acceptance --out docs/acceptance-report.json
+```sh
+moon fmt --check
+moon check --target all --deny-warn
+moon test --target all
 moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
+python tools/verify_cli.py --evidence
 ```
 
-`--check` 对已存报告做逐字节比对；不一致或无法读取报告时退出码非零。
+- 四个后端各 113 个测试。68 个独立验收案例中，66 个通过，0 个失败，1 个不适用，1 个超出范围。DD 主从协商与 RFC 2370 Opaque LSA 不计入通过数。
+- 最后一条命令是额外验证，需要 Python 3.10+。它检查 CLI 退出码、报告完整性、抓包校验和与正反序回放，并用 Floyd–Warshall 对照 48 个点对点拓扑的距离和第一跳。
+- 加上 `--evidence` 会生成 `_build/review-evidence.json`，可直接对照六个示例的输入来源、文件指纹、实测 JSON 和工具链版本。此文件由验证脚本汇总，单独运行 CLI 只输出对应结果。
+- [验收记录](docs/acceptance.md) · [机器报告](docs/acceptance-report.json) · [CI 配置](.github/workflows/ci.yml) · [算法与增量更新约定](docs/routing.md)
 
-### 在代码里调用
+## 能力边界
 
-```moonbit
-// moon.pkg:  "CGYH/moonospf/src/packet", "CGYH/moonospf/src/lsa"
-let options = @lsa.DecodeOptions::strict()
-match @bytes.from_hex(hex) {
-  None => println("bad hex")
-  Some(bytes) => {
-    let packet = @packet.decode_packet(bytes, options) catch {
-      error => { println(error.message()); return }
-    }
-    println(packet.type_name())
-  }
-}
-```
+以 [RFC 2328](https://www.rfc-editor.org/rfc/rfc2328.html) 为基线。离线回放只接受 Null 认证。独立认证 API 可检查 Null、简单口令、加密认证字段和序列号。未验证 MD5 摘要时返回 `CryptographicUnverified`。解码成功不表示认证成功。
 
-完整 API 见 `src/*/pkg.generated.mbti`。
+数据来自显式快照或输入序列。未提供收发、邻居协商、泛洪、重传、完整虚链路、NBMA 和 Point-to-MultiPoint 运行态，没有厂商互操作或 IETF 认证结论。详见 [能力边界](CONFORMANCE.md) 和 [逐项证据](docs/compliance.md)。
 
-## 最小示例
+## 开源与来源
 
-`docs/examples/representative-cases.md` 含四个可直接复现的案例（Hello、Router-LSA 往返、
-四节点 SPF、多区域 ECMP），每个都有标准 §、输入要点与结论输出。
-fixture 的来源、提取和再生成核验见 [fixture 复现说明](docs/fixtures.md)。
-
-## 测试与验收
-
-- 单元测试：`moon test --target all`，四目标各 74 项。
-- 验收：66 项 fixture，**pass 64 / fail 0 / na 1 / out_of_scope 1**；
-  原始报告 `docs/acceptance-report.json`，口径说明 `docs/acceptance.md`。
-  `na` 是 DD 主从协商报文级占位（不属于本工具能力范围，如实记录不计通过），
-  `out_of_scope` 是 RFC 2370 Opaque LSA（另一标准，超出 RFC 2328 范围）。
-- reference fixture 的字节向量提取自 Wireshark SampleCaptures 的 `ospf.cap`（31 个 PDU，覆盖五类报文）；原始抓包因无统一再分发许可未随仓库分发，来源逐条记录于 fixture 的 `source` 字段
-  与 `ospf-md5.cap`（2 个 AuType=2 Hello）；构造用例在文件内 `derivation` 声明派生方式。
-
-## 范围外（明确不实现）
-
-本版本**不包含**（明确边界，非计划延期项）：
-
-- 邻居状态机与 DD 协商（§8–§10）
-- Flooding / 重传 / 真实数据库同步过程（§13 过程部分）
-- 虚链路完整行为（§15）
-- NBMA / Point-to-MultiPoint 完整协议行为（§9.5、附录 C）
-- MD5 摘要密码学校验（附录 D §D.3–§D.5 密码学部分；字段/重放窗口/长度等
-  离线检查已实现，合法包判定为 `CryptographicUnverified` 而非通过）
-- 真实设备互操作、IP 层收发
-- Opaque LSA（RFC 2370，另一标准）
-
-逐条依据见 [CONFORMANCE.md](CONFORMANCE.md) 与
-[docs/compliance.md](docs/compliance.md)。
-
-## 目录
-
-```text
-src/bytes        大端读写、hex、dotted-quad
-src/checksum     Internet / Fletcher 校验和
-src/packet       公共头 + 五类报文
-src/lsa          LSA 头 + 五类 LSA 体
-src/lsdb         单区域 LSDB（recency/install）
-src/spf          §16.1 两阶段 SPF + §16.2–§16.6 多区域路由（multarea.mbt）
-src/report       确定性 JSON 投影
-src/json         最小 JSON writer
-src/acceptance   四态验收运行器
-src/spf_fixture  SPF 拓扑 fixture 解析
-cmd/moonospf     CLI
-fixtures/        报文、LSA、SPF 用例（字节向量，来源见 source 字段与 THIRD_PARTY.md）
-docs/            规格、设计、任务、验收、合规、案例
-```
-
-## 许可证
-
-Apache-2.0，见 [LICENSE](LICENSE)。参考项目与抓包来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+[Apache-2.0](LICENSE)。参考项目、工具链与 Wireshark 抓包向量的来源和许可说明见 [THIRD_PARTY.md](THIRD_PARTY.md)。仓库不附原始抓包。

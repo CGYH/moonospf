@@ -1,6 +1,31 @@
 # moonospf 验收记录
 
-> 本文只登记真实执行结果；未执行项不标记通过。
+## 0.2.0 源码候选版 · 2026-12-18
+
+本次在 Windows 上使用 `moon 0.1.20261126`、`moonc v1.0.0-rc1+3c0520448`、`moonrun 0.1.20261126`。下表记录本地结果。公开发行版及 GitHub Actions 的运行状态需按对应版本和提交单独核对。
+
+| 检查 | 实测结果 |
+|---|---|
+| `moon fmt --check`、`moon check --target all --deny-warn` | 通过 |
+| `moon build --target <target>` | native、js、wasm、wasm-gc 各自成功。文件 CLI 限 native |
+| `moon test --target all` | 四个后端各通过 113/113，其中路由包各 30 项 |
+| `moon run examples/hello --target <target>` | 四个后端均输出 `hello 1.1.1.1`，编码结果与输入相同 |
+| `moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json` | 68 个唯一 ID，66 pass，0 fail，1 na，1 out_of_scope。结果与仓库基线逐字节一致 |
+| `python tools/verify_cli.py --evidence` | 逐项清点输入、校验报告、复核示例与校验和、验证负例退出码、与独立最短路径算法对照 |
+
+### 复核路径
+
+1. 按 [README](../README.md) 在仓库根目录运行。`examples/hello` 只依赖公开的库 API。另以单独模块安装 `CGYH/moonospf@0.1.7`，该 Hello 在 native 下同样通过。新回放功能需要当前源码。
+2. [机器报告](acceptance-report.json) 的统计由运行器生成。参考抓包 33 项，普通构造 5 项，边界与截断各 2 项，Options 2 项，LSDB 5 项，认证 6 项，单区域 SPF 2 项，多区域 9 项，另有 DD 主从协商与 Opaque LSA 各 1 项。这两项附排除理由，均未计入通过数。字段可解析而摘要未验证时，测试核对的是 `CryptographicUnverified`。
+3. Python 3.10+ 验证脚本独立遍历 JSON，核对来源、唯一 ID、状态、类别和两次运行的逐字节一致性。在临时目录中测试错误基线、冲突参数、缺少输入和路径数量相同但区域错误等负例。失败不会写回已存在的基线。
+4. 脚本复算 31 个 Null 认证报文的 Internet 校验和与其中每个 LSU 的 LSA Fletcher 余数。正序回放安装 16 条，替换 2 条，忽略 1 条重复。倒序拒绝 2 条旧记录，最终路由表相同。[示例](examples/representative-cases.md) 展示逐项推导与 Type 4 撤销实验。
+5. 固定种子 2328 生成 48 个含 3–9 个路由器的点对点拓扑，包含不对称代价、并行链路和单向边。每个拓扑以两种输入顺序运行。以独立 Floyd–Warshall 算法比较可达集合、距离和最优出口。这部分覆盖单区域点对点图，多区域语义由手算案例和增量与全量对照验证。
+
+`_build/review-evidence.json` 由验证脚本在检查成功后生成，附六个示例的来源、输入文件指纹、完整结果和本次工具链版本。它独立于不含版本与机器路径的验收报告。原始抓包来源和重新提取步骤见 [输入说明](fixtures.md)。
+
+---
+
+以下为历史记录。数字、命令集与范围均对应当时版本。
 
 ## 阶段 1（T01）：工具链基线
 
