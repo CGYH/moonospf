@@ -6,7 +6,7 @@
 
 ## 从源码运行
 
-在 [moonospf 源码仓库](https://github.com/CGYH/moonospf) 根目录使用 `moonc >= 1.0.0-rc1`。当前源码版本为 `0.2.0`。下面的回放和撤销示例需要此版本源码。
+使用 `moonc >= 1.0.0-rc1`，在 [moonospf 源码仓库](https://github.com/CGYH/moonospf) 根目录运行。回放和撤销示例从 `0.2.0` 开始提供。
 
 ```sh
 moon update
@@ -27,10 +27,10 @@ moon run cmd/moonospf --target native -- multarea fixtures/multarea/external-for
 
 ## 在其他 MoonBit 项目使用
 
-在已有模块中安装 [Mooncakes 上的发行版](https://mooncakes.io/docs/CGYH/moonospf)。`0.1.7` 支持下面的 Hello 示例，未包含本次路由修复或 `replay`。本轮源码的变化和迁移方式见 [CHANGELOG](CHANGELOG.md)。
+在已有模块中安装 [Mooncakes 上的 moonospf](https://mooncakes.io/docs/CGYH/moonospf)。从 `0.1.7` 升级时，注意 `RouteTable` 新增字段和 `incremental_summary` 错误处理的变化，详见 [迁移说明](CHANGELOG.md)。
 
 ```sh
-moon add CGYH/moonospf@0.1.7
+moon add CGYH/moonospf@0.2.0
 ```
 
 将 [examples/hello/moon.pkg](examples/hello/moon.pkg) 和 [main.mbt](examples/hello/main.mbt) 放入模块的 `examples/hello` 目录，执行 `moon run examples/hello --target native`。示例完整导入 `src/bytes`、`src/lsa` 和 `src/packet`。核心调用如下。
@@ -81,7 +81,7 @@ python tools/verify_package.py
 - 最后两条命令是额外验证，需要 Python 3.10+。`verify_cli.py` 检查 CLI 退出码、报告完整性、抓包校验和与正反序回放，并用 Floyd–Warshall 对照 48 个点对点拓扑的距离和第一跳。
 - 加上 `--evidence` 会生成 `_build/review-evidence.json`，可直接对照六个示例的输入来源、文件指纹、实测 JSON 和工具链版本。此文件由验证脚本汇总，单独运行 CLI 只输出对应结果。
 - `verify_package.py` 在本地运行 `moon package`、核对文件清单和内容，并在临时工作区中用打包后的库编译和运行两个示例。该命令不会发布包。
-- [验收记录](docs/acceptance.md) · [机器报告](docs/acceptance-report.json) · [CI 配置](https://github.com/CGYH/moonospf/blob/main/.github/workflows/ci.yml) · [算法与增量更新约定](docs/routing.md)
+- [验收记录](docs/acceptance.md) · [机器报告](docs/acceptance-report.json) · [CI 运行记录](https://github.com/CGYH/moonospf/actions/workflows/ci.yml) · [算法与增量更新约定](docs/routing.md)
 
 ## 能力边界
 

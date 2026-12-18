@@ -1,6 +1,6 @@
 # moonospf 验收记录
 
-## 0.2.0 源码候选版 · 2026-12-18
+## 0.2.0 · 2026-12-18
 
 本次在 Windows 上使用 `moon 0.1.20261126`、`moonc v1.0.0-rc1+3c0520448`、`moonrun 0.1.20261126`。下表记录本地结果。公开发行版及 GitHub Actions 的运行状态需按对应版本和提交单独核对。
 
@@ -17,7 +17,7 @@
 
 ### 复核路径
 
-1. 按 [README](../README.md) 在仓库根目录运行。`examples/hello` 只依赖公开的库 API。另以单独模块安装 `CGYH/moonospf@0.1.7`，该 Hello 在 native 下同样通过。新回放功能需要当前源码。
+1. 按 [README](../README.md) 在仓库根目录运行。`examples/hello` 只依赖公开的库 API。另以单独模块安装 `CGYH/moonospf@0.1.7`，该 Hello 在 native 下同样通过。新回放功能需要 0.2.0 或以上版本。
 2. [机器报告](acceptance-report.json) 的统计由运行器生成。参考抓包 33 项，普通构造 5 项，边界与截断各 2 项，Options 2 项，LSDB 5 项，认证 6 项，单区域 SPF 2 项，多区域 9 项，另有 DD 主从协商与 Opaque LSA 各 1 项。这两项附排除理由，均未计入通过数。字段可解析而摘要未验证时，测试核对的是 `CryptographicUnverified`。
 3. Python 3.10+ 验证脚本独立遍历 JSON，核对来源、唯一 ID、状态、类别和两次运行的逐字节一致性。在临时目录中测试错误基线、冲突参数、缺少输入和路径数量相同但区域错误等负例。失败不会写回已存在的基线。
 4. 脚本复算 31 个 Null 认证报文的 Internet 校验和与其中每个 LSU 的 LSA Fletcher 余数。正序回放安装 16 条，替换 2 条，忽略 1 条重复。倒序拒绝 2 条旧记录，最终路由表相同。[示例](examples/representative-cases.md) 展示逐项推导与 Type 4 撤销实验。
