@@ -32,11 +32,13 @@ pub(all) struct AreaRange {
   active : Bool
 }
 
+#derive(Eq)
 pub(all) struct NextHop {
   interface : Int64
   next_router : Int64
 }
 
+#derive(Eq)
 pub(all) struct ParsedRoute {
   destination_kind : RouteKind
   destination_id : Int64
@@ -66,6 +68,7 @@ pub(all) enum RouteKind {
 }
 pub fn RouteKind::name(Self) -> String
 
+#derive(Eq)
 pub(all) struct RoutePath {
   next_hop : NextHop
   advertising_router : Int64
@@ -78,6 +81,8 @@ pub(all) struct RouteTable {
   rfc1583_compatible : Bool
   mut routes : Array[ParsedRoute]
   mut internal : Array[ParsedRoute]
+  transit_areas : Array[Int64]
+  interface_of : (Int64, Int64) -> Int64
   mut dijkstra_runs : Int32
   mut summary_examined : Int32
   mut external_examined : Int32
@@ -85,7 +90,7 @@ pub(all) struct RouteTable {
 }
 pub fn RouteTable::compute(Array[AreaInput], Int64, Bool, (Int64, Int64) -> Int64) -> Self raise @bytes.OspfError
 pub fn RouteTable::incremental_external(Self, @lsa.Lsa) -> Unit
-pub fn RouteTable::incremental_summary(Self, @lsa.Lsa, Int64) -> Unit
+pub fn RouteTable::incremental_summary(Self, @lsa.Lsa, Int64) -> Unit raise @bytes.OspfError
 pub fn RouteTable::lookup(Self, RouteKind, Int64, Int64) -> ParsedRoute?
 
 pub(all) struct SpfResult {

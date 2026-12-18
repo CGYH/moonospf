@@ -64,6 +64,8 @@ test "multi-area JSON preserves deterministic ECMP path tuples" {
       },
     ],
     internal: [],
+    transit_areas: [],
+    interface_of: fn(_, _) { 0L },
     dijkstra_runs: 1,
     summary_examined: 2,
     external_examined: 0,

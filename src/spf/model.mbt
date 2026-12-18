@@ -28,12 +28,14 @@ pub fn VertexKind::name(self : VertexKind) -> String {
 /// One next hop: the outgoing interface address plus, when the path crosses a
 /// broadcast/NBMA network, the next router's interface address (RFC 2328
 /// 16.1.1). `next_router` is 0 when the destination is directly attached.
+#derive(Eq)
 pub(all) struct NextHop {
   interface : Int64
   next_router : Int64
 }
 
 ///|
+#derive(Eq)
 pub(all) struct RoutePath {
   next_hop : NextHop
   advertising_router : Int64
