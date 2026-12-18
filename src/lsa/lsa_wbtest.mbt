@@ -135,8 +135,6 @@ test "router-LSA rejects a link type outside 1..4" {
 test "unknown LSA type is preserved verbatim" {
   // Type 9 (Opaque, RFC 2370) is out of P0; it must round-trip untouched.
   let body = "00112233445566778899aabbccdd"
-  let reader = Bytes::from_array([])
-  let _ = reader
   let writer = @bytes.ByteWriter::new()
   writer.u16(0)
   writer.u8(0)

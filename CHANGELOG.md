@@ -20,7 +20,7 @@
 - 用 `RouteTable::compute` 构造路由表。直接构造结构体的调用方需增加 `transit_areas` 和 `interface_of`。`internal` 保存未经过摘要改善的区域内结果。
 - `incremental_summary` 现在可能抛出 `OspfError`，调用方应处理或上抛。详见 [路由说明](docs/routing.md)。
 - 单区域路由 JSON 新增 `mask`，直连 stub 无接口映射时接口为 `0.0.0.0`。简单口令不会出现在报告中。
-- 自定义验收拓扑需给每条路由增加 `paths` 和 `mask`。`--out` 与 `--check` 分开执行。失败报告输出到标准输出并返回非零，既有基线不会被覆盖。
+- 自定义验收拓扑需给每条路由增加 `paths` 和 `mask`。认证拒绝案例需提供 `expect_reason`。`--out` 与 `--check` 分开执行。失败报告输出到标准输出并返回非零，既有基线不会被覆盖。
 
 ## 0.1.7 · 2026-12-14
 

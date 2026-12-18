@@ -16,13 +16,9 @@ test "packet JSON is deterministic and complete for a captured hello" {
 
 ///|
 test "error envelope carries a stable code and field" {
-  let bytes = @bytes.from_hex(
-    "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000",
-  ).unwrap()
   let bad = @bytes.from_hex(
     "0301002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000",
   ).unwrap()
-  let _ = bytes
   let result = Ok(@packet.decode_packet(bad, @lsa.DecodeOptions::strict())) catch {
     error => Err(error)
   }

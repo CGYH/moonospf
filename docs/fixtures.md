@@ -76,4 +76,5 @@ moon run cmd/moonospf --target native -- multarea fixtures/multarea/interarea-ec
 - 拓扑是快照。每个区域的 `lsas` 中每个身份只放一条记录。Type 5 放入 `externals`。LS age 为 0–3600，序列号为十进制无符号 32 位字符串，排除保留值 2147483648。路由器链路成本占 16 位，摘要和外部度量占 24 位。拓扑快照中的掩码采用连续前缀。
 - 顺序更新请用 `replay`。输入是 JSON 数组，各元素为去掉以太网与 IP 头的 OSPFv2 十六进制字符串，或含 `input.value` 的对象。只接受 Null 认证，按报文顺序安装，LS age 使用输入值。必须至少有一个 LSU，各 LSU 所属区域都要有根路由器的有效 Router-LSA。
 - 所有验收案例都需要唯一 `case_id` 和非空 `category`。拓扑的 `expect.routes` 按确定顺序写出类型、地址、掩码、成本与每条路径的接口、下一跳、通告路由器和区域。多区域还需要路径类型、E2 度量、关联区域和路径数量。路径放在各自的路由下。
+- 认证负例在 `expect` 为 `rejected` 时必须填写 `expect_reason`，值为 `AuthVerdict::Rejected` 携带的原因。长度错误不能代替序号回退。加密认证中的尾部仅为占位字节，未验证摘要。
 - 只有 `acceptance` 消费预期结果。添加案例时，先根据规则独立推导期望，再执行 `acceptance --out docs/acceptance-report.json`，审阅差异后单独执行 `--check`。报告只保存判定和原因，不能单凭报告检测到所有仍能通过的输入变化。

@@ -209,9 +209,20 @@ fn run_authentication_case(object : Map[String, Json]) -> CaseStatus {
     Some(String(value)) => value
     _ => return Fail("authentication.expect must be a string")
   }
-  if actual == expected {
-    Pass
-  } else {
-    Fail("authentication verdict differs: " + actual)
+  if actual != expected {
+    return Fail("authentication verdict differs: " + actual)
+  }
+  // A malformed trailer must not satisfy a case for a decreasing sequence.
+  match (verdict, object.get("expect_reason")) {
+    (@packet.AuthVerdict::Rejected(reason), Some(String(wanted))) =>
+      if reason == wanted {
+        Pass
+      } else {
+        Fail("authentication rejection reason differs: " + reason)
+      }
+    (@packet.AuthVerdict::Rejected(_), _) =>
+      Fail("rejected authentication requires expect_reason")
+    (_, None) => Pass
+    _ => Fail("expect_reason only applies to rejected authentication")
   }
 }

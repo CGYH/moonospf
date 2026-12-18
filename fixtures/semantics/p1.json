@@ -130,6 +130,7 @@
     },
     "expected_type": 0,
     "expect": "rejected",
+    "expect_reason": "packet checksum mismatch",
     "derivation": "按 RFC 2328 §D.5.1 构造坏校验和的 Null 认证包"
   },
   {
@@ -153,12 +154,13 @@
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001000000020000001100000f00ffffff00000a020100000028c0a8aa0800000000"
+      "value": "0201002cc0a8aa0800000001000000020000001000000f00ffffff00000a020100000028c0a8aa080000000077777777777777777777777777777777"
     },
     "expected_type": 2,
     "previous_sequence": 5000,
     "expect": "rejected",
-    "derivation": "按 RFC 2328 §D.5.3(2) 构造重放序号的加密认证包"
+    "expect_reason": "cryptographic sequence number decreased",
+    "derivation": "按 RFC 2328 §D.5.3(2) 构造序号为 3840 的认证包，低于上次的 5000。附 16 字节占位数据以隔离长度检查"
   },
   {
     "case_id": "p1-auth-md5-length-mismatch",
@@ -172,6 +174,7 @@
     "expected_type": 2,
     "previous_sequence": 0,
     "expect": "rejected",
+    "expect_reason": "appended digest length does not match Auth Data Len",
     "derivation": "按 RFC 2328 §D.5.3 构造 Auth Data Len 与摘要长度不一致的加密认证包"
   },
   {
@@ -200,6 +203,7 @@
     "expected_type": 1,
     "password_hex": "ffffffffffffffff",
     "expect": "rejected",
+    "expect_reason": "simple password mismatch",
     "derivation": "按 RFC 2328 §D.5.2(2) 构造密码不匹配的简单密码认证包"
   },
   {

@@ -8,7 +8,7 @@
 |---|---|
 | `moon fmt --check`、`moon check --target all --deny-warn` | 通过 |
 | `moon build --target <target>` | native、js、wasm、wasm-gc 各自成功。文件 CLI 限 native |
-| `moon test --target all` | 四个后端各通过 113/113，其中路由包各 30 项 |
+| `moon test --target all` | 四个后端各通过 114/114，其中路由包各 30 项 |
 | `moon run examples/hello --target <target>` | 四个后端均输出 `hello 1.1.1.1`，编码结果与输入相同 |
 | `moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json` | 68 个唯一 ID，66 pass，0 fail，1 na，1 out_of_scope。结果与仓库基线逐字节一致 |
 | `python tools/verify_cli.py --evidence` | 逐项清点输入、校验报告、复核示例与校验和、验证负例退出码、与独立最短路径算法对照 |

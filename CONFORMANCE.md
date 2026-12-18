@@ -47,7 +47,7 @@
 
 ## 四、如何读验收报告
 
-- `pass` 表示实际结果符合该案例的预期，包含正确拒绝异常输入和返回 `CryptographicUnverified` 的测试。`fail` 表示实际结果有偏差或输入未通过验收格式检查。
+- `pass` 表示实际结果符合该案例的预期，包含正确拒绝异常输入和返回 `CryptographicUnverified` 的测试。拒绝类认证案例还需匹配具体原因。`fail` 表示实际结果有偏差或输入未通过验收格式检查。
 - `na` 用于需要在线邻居状态机的 DD 主从协商。`out_of_scope` 用于 RFC 2370 Opaque LSA 语义。这两类各自附理由，单独计数。
 - [机器报告](docs/acceptance-report.json) 可用 `acceptance --check docs/acceptance-report.json` 逐字节核对。计数和命令见 [验收记录](docs/acceptance.md)。
 - 以上结论不涉及厂商设备互操作或 IETF 一致性认证。

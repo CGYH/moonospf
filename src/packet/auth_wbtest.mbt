@@ -71,68 +71,56 @@ test "cryptographic fields cover replay and digest length but never claim MD5 ve
   assert_eq(fields.key_id, 7)
   assert_eq(fields.auth_data_len, 16)
   assert_eq(fields.sequence, 42)
-  assert_true(
-    match verify_offline_authentication(pdu, 2, Bytes::make(0, b'\x00'), 43) {
-      Rejected(_) => true
-      _ => false
-    },
-  )
+  // Change one condition at a time, keeping the rest of the wire image valid.
   let writer = @bytes.ByteWriter::new()
   writer.bytes(pdu)
-  writer.bytes(Bytes::make(16, b'\x77'))
+  writer.bytes(Bytes::make(16, 0x77))
+  let full = writer.to_bytes()
+  let empty = Bytes::make(0, 0)
   assert_true(
-    match
-      verify_offline_authentication(
-        writer.to_bytes(),
-        2,
-        Bytes::make(0, b'\x00'),
-        42,
-      ) {
-      CryptographicUnverified(_) => true
-      _ => false
-    },
+    verify_offline_authentication(full, 2, empty, 42)
+    is CryptographicUnverified(_),
   )
-  let _ = encode_packet(pdu_from_crypto_with_nonzero_checksum(authentication))
-}
-
-///|
-fn pdu_from_crypto_with_nonzero_checksum(authentication : Bytes) -> Packet {
-  hello_packet(2, authentication)
+  assert_true(
+    verify_offline_authentication(full, 2, empty, 43)
+    is Rejected("cryptographic sequence number decreased"),
+  )
+  assert_true(
+    verify_offline_authentication(pdu, 2, empty, 42)
+    is Rejected("appended digest length does not match Auth Data Len"),
+  )
+  writer.patch_u16(12, 1)
+  assert_true(
+    verify_offline_authentication(writer.to_bytes(), 2, empty, 42)
+    is Rejected("cryptographic checksum field must be zero"),
+  )
 }
 
 ///|
 test "reserved auth type and non-zero reserved cryptographic bytes are rejected" {
-  let reserved = Bytes::make(8, b'\x00')
-  let bad = Bytes::from_array([
-    b'\x01', b'\x00', b'\x01', b'\x10', b'\x00', b'\x00', b'\x00', b'\x01',
-  ])
-  assert_true(
-    match verify_auth_outcome(3, reserved) {
-      "invalid" => true
-      _ => false
-    },
-  )
-  assert_true(
-    match verify_auth_outcome(2, bad) {
-      "invalid" => true
-      _ => false
-    },
-  )
-}
-
-///|
-fn verify_auth_outcome(auth_type : Int32, authentication : Bytes) -> String {
-  try {
-    let _ = verify_offline_authentication(
-      Bytes::make(24, b'\x00'),
-      auth_type,
-      authentication,
-      0,
-    )
-    "not_error"
-  } catch {
-    @bytes.OspfError::InvalidValue(_, _) => "invalid"
-    _ => "other"
+  let fields = @bytes.from_hex("0000011000000001").unwrap()
+  let valid = encode_packet(hello_packet(2, fields))
+  for
+    (offset, value, expected) in [
+      (14, 3, "packet.auth_type"),
+      (16, 256, "packet.auth.reserved"),
+      (18, 256, "packet.auth.data_len"),
+    ] {
+    let writer = @bytes.ByteWriter::new()
+    writer.bytes(valid)
+    writer.patch_u16(offset, value)
+    let field = try {
+      let _ = verify_offline_authentication(
+        writer.to_bytes(),
+        2,
+        Bytes::make(0, 0),
+        0,
+      )
+      ""
+    } catch {
+      error => error.field_name()
+    }
+    assert_eq(field, expected)
   }
 }
 

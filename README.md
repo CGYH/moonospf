@@ -74,7 +74,7 @@ moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-repo
 python tools/verify_cli.py --evidence
 ```
 
-- 四个后端各 113 个测试。68 个独立验收案例中，66 个通过，0 个失败，1 个不适用，1 个超出范围。DD 主从协商与 RFC 2370 Opaque LSA 不计入通过数。
+- 四个后端各 114 个测试。68 个独立验收案例中，66 个通过，0 个失败，1 个不适用，1 个超出范围。DD 主从协商与 RFC 2370 Opaque LSA 不计入通过数。
 - 最后一条命令是额外验证，需要 Python 3.10+。它检查 CLI 退出码、报告完整性、抓包校验和与正反序回放，并用 Floyd–Warshall 对照 48 个点对点拓扑的距离和第一跳。
 - 加上 `--evidence` 会生成 `_build/review-evidence.json`，可直接对照六个示例的输入来源、文件指纹、实测 JSON 和工具链版本。此文件由验证脚本汇总，单独运行 CLI 只输出对应结果。
 - [验收记录](docs/acceptance.md) · [机器报告](docs/acceptance-report.json) · [CI 配置](.github/workflows/ci.yml) · [算法与增量更新约定](docs/routing.md)
