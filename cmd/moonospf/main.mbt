@@ -6,6 +6,7 @@
 ///   decode-packet <file>      decode one PDU from a binary file
 ///   spf <fixture.json>        compute single-area SPF from a JSON LSDB fixture
 ///   multarea <fixture.json>   compute a multi-area routing table
+///   replay <root> <file>     compute routes from an ordered array of PDUs
 ///   acceptance [--out path] [--check path]
 ///
 /// All output is deterministic JSON on stdout; errors go to stderr with a
@@ -42,6 +43,12 @@ fn main {
       } else {
         run_multarea(args[2])
       }
+    "replay" =>
+      if args.length() != 4 {
+        fail_usage("replay requires a root router ID and a JSON path")
+      } else {
+        run_replay(args[2], args[3])
+      }
     "acceptance" => run_acceptance(args)
     _ => fail_usage("unknown command: " + command)
   }
@@ -54,6 +61,7 @@ fn usage() -> Unit {
   println("  decode-packet <file>")
   println("  spf <fixture.json>")
   println("  multarea <fixture.json>")
+  println("  replay <root> <file>")
   println("  acceptance [--out <path>] [--check <path>]")
 }
 
@@ -175,6 +183,35 @@ async fn run_multarea(path : String) -> Unit {
         }
       }
   }
+}
+
+///|
+async fn run_replay(router : String, path : String) -> Unit {
+  let root = match @bytes.parse_dotted_quad(router) {
+    Some(value) => value
+    None => {
+      fail_usage("invalid root router ID")
+      return
+    }
+  }
+  let text = @fs.read_text(path) catch {
+    _ => {
+      eprintln("error: cannot read " + path)
+      @env.exit(1)
+    }
+  }
+  let result = @replay.replay(@replay.parse_capture(text), root, false, fn(
+    _,
+    _,
+  ) {
+    0L
+  }) catch {
+    error => {
+      eprintln("error: " + error.message())
+      @env.exit(1)
+    }
+  }
+  println(@report.replay_json(result))
 }
 
 ///|

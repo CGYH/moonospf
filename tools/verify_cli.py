@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import subprocess
 import tempfile
 from collections import Counter
@@ -104,6 +105,79 @@ def check_capture(exe):
     print("Verified five packet types, wire lengths and independent checksum residues")
 
 
+def check_replay(exe, temp):
+    capture = ROOT / "fixtures/packets/ospf-cap.json"
+    root = "192.168.170.8"
+    replay = json.loads(run(exe, "replay", root, capture))
+    table = replay.pop("table")
+    require(replay == dict(packet_count=31, update_count=8, installed=16,
+                           replaced=2, duplicates=1, older=0), replay)
+    require(len(table["routes"]) == 1, table)
+    route = table["routes"][0]
+    require((route["destination"], route["mask"], route["cost"]) ==
+            ("192.168.170.0", "255.255.255.0", 10), route)
+    require(route["paths"][0]["next_hop"][0]["interface"] == root, route)
+    reverse = temp / "reversed.json"
+    packets = [item["input"]["value"] for item in reversed(read(capture))]
+    reverse.write_text(json.dumps(packets), encoding="utf-8")
+    reordered = json.loads(run(exe, "replay", root, reverse))
+    require(reordered["table"] == table and reordered["older"] == 2, reordered)
+    run(exe, "replay", root, ROOT / "fixtures/packets/ospf-md5-cap.json", expected=1)
+    run(exe, "replay", "192.168.170.2", capture, expected=1)
+    print("Verified capture replay in both orders and rejection of unsupported auth and MaxAge root")
+
+
+def check_shortest_paths(exe, temp):
+    """Compare MoonBit SPF with Floyd-Warshall on reproducible directed graphs."""
+    rng = random.Random(2328)
+    unreachable = 10**9
+    fixture = temp / "topology.json"
+    for case in range(48):
+        size = rng.randint(3, 9)
+        ids = [f"192.0.2.{n + 1}" for n in range(size)]
+        routers = [dict(type="router", lsid=rid, adv=rid, flags={"e": True}, links=[])
+                   for rid in ids]
+        edges = {}
+        for i in range(size):
+            for j in range(size):
+                if i == j or rng.random() < 0.35:
+                    continue
+                for copy in range(1 + int(rng.random() < 0.25)):
+                    cost = rng.randint(1, 6)
+                    address = f"10.{i}.{j}.{copy + 1}"
+                    routers[i]["links"].append(dict(kind="point_to_point", id=ids[j],
+                                                     data=address, metric=cost))
+                    edges.setdefault((i, j), []).append((cost, address))
+        dist = [[0 if i == j else unreachable for j in range(size)] for i in range(size)]
+        for (i, j), links in edges.items():
+            if (j, i) in edges:
+                dist[i][j] = min(weight for weight, _ in links)
+        for k in range(size):
+            for i in range(size):
+                for j in range(size):
+                    dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])
+        expected = {}
+        for j in range(1, size):
+            if dist[0][j] == unreachable:
+                continue
+            hops = sorted(address for k in range(1, size) if (k, 0) in edges
+                          for weight, address in edges.get((0, k), [])
+                          if weight + dist[k][j] == dist[0][j])
+            expected[ids[j]] = (dist[0][j], hops)
+        outputs = []
+        for topology in [routers, list(reversed(routers))]:
+            for router in topology:
+                rng.shuffle(router["links"])
+            fixture.write_text(json.dumps(dict(root=ids[0], lsas=topology)), encoding="utf-8")
+            outputs.append(run(exe, "spf", fixture))
+        require(outputs[0] == outputs[1], ("order-dependent SPF", case))
+        routes = json.loads(outputs[0])["routes"]
+        actual = {r["destination"]: (r["cost"], [h["interface"] for h in r["next_hops"]])
+                  for r in routes}
+        require(len(routes) == len(expected) and actual == expected, (case, actual, expected))
+    print("Verified 48 graphs in two orders against Floyd-Warshall distances and first hops")
+
+
 def main():
     build = subprocess.run(["moon", "run", "cmd/moonospf", "--target", "native", "--build-only"],
                            cwd=ROOT, stdout=subprocess.PIPE, check=True)
@@ -111,6 +185,8 @@ def main():
     with tempfile.TemporaryDirectory(dir=ROOT / "_build") as directory:
         check_report(exe, Path(directory))
         check_capture(exe)
+        check_replay(exe, Path(directory))
+        check_shortest_paths(exe, Path(directory))
 
 
 if __name__ == "__main__":

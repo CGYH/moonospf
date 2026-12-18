@@ -1,0 +1,241 @@
+{
+  "case_id": "multarea-type4-asbr-and-longest-forwarding-prefix",
+  "category": "multarea_external",
+  "kind": "multarea",
+  "source": {
+    "kind": "constructed",
+    "rfc": "RFC 2328 sections 16.2 and 16.4"
+  },
+  "derivation": "两区域手算。Type 4 指向 ASBR，E1 成本 10 + 9 + 8。E2 的转发地址同时匹配区域内 /16 和区域间 /24，选择更长前缀 /24，内部成本 10 + 5，外部度量 7。",
+  "root": "1.1.1.1",
+  "rfc1583_compatible": false,
+  "areas": [
+    {
+      "area_id": "0.0.0.1",
+      "ranges": [],
+      "lsas": [
+        {
+          "type": "router",
+          "lsid": "1.1.1.1",
+          "adv": "1.1.1.1",
+          "flags": {
+            "b": true
+          },
+          "links": [
+            {
+              "kind": "point_to_point",
+              "id": "4.4.4.4",
+              "data": "10.0.1.1",
+              "metric": 3
+            }
+          ]
+        },
+        {
+          "type": "router",
+          "lsid": "4.4.4.4",
+          "adv": "4.4.4.4",
+          "flags": {},
+          "links": [
+            {
+              "kind": "point_to_point",
+              "id": "1.1.1.1",
+              "data": "10.0.1.4",
+              "metric": 3
+            },
+            {
+              "kind": "stub_network",
+              "id": "172.16.0.0",
+              "data": "255.255.0.0",
+              "metric": 1
+            }
+          ]
+        }
+      ],
+      "externals": []
+    },
+    {
+      "area_id": "0.0.0.0",
+      "ranges": [],
+      "lsas": [
+        {
+          "type": "router",
+          "lsid": "1.1.1.1",
+          "adv": "1.1.1.1",
+          "flags": {
+            "b": true
+          },
+          "links": [
+            {
+              "kind": "point_to_point",
+              "id": "2.2.2.2",
+              "data": "10.0.0.1",
+              "metric": 10
+            }
+          ]
+        },
+        {
+          "type": "router",
+          "lsid": "2.2.2.2",
+          "adv": "2.2.2.2",
+          "flags": {
+            "b": true
+          },
+          "links": [
+            {
+              "kind": "point_to_point",
+              "id": "1.1.1.1",
+              "data": "10.0.0.2",
+              "metric": 10
+            }
+          ]
+        },
+        {
+          "type": "summary_ip",
+          "lsid": "172.16.2.0",
+          "adv": "2.2.2.2",
+          "mask": "255.255.255.0",
+          "metric": 5
+        },
+        {
+          "type": "summary_asbr",
+          "lsid": "5.5.5.5",
+          "adv": "2.2.2.2",
+          "mask": "0.0.0.0",
+          "metric": 9
+        }
+      ],
+      "externals": [
+        {
+          "type": "as_external",
+          "lsid": "198.51.100.0",
+          "adv": "5.5.5.5",
+          "mask": "255.255.255.0",
+          "e": false,
+          "metric": 8,
+          "forwarding_address": "0.0.0.0"
+        },
+        {
+          "type": "as_external",
+          "lsid": "203.0.113.0",
+          "adv": "5.5.5.5",
+          "mask": "255.255.255.0",
+          "e": true,
+          "metric": 7,
+          "forwarding_address": "172.16.2.42"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "routes": [
+      {
+        "destination_kind": "router",
+        "destination": "2.2.2.2",
+        "mask": "0.0.0.0",
+        "path_type": "intra_area",
+        "cost": 10,
+        "type2_cost": 0,
+        "area_id": "0.0.0.0",
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          }
+        ]
+      },
+      {
+        "destination_kind": "router",
+        "destination": "5.5.5.5",
+        "mask": "0.0.0.0",
+        "path_type": "inter_area",
+        "cost": 19,
+        "type2_cost": 0,
+        "area_id": "0.0.0.0",
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          }
+        ]
+      },
+      {
+        "destination_kind": "network",
+        "destination": "172.16.0.0",
+        "mask": "255.255.0.0",
+        "path_type": "intra_area",
+        "cost": 4,
+        "type2_cost": 0,
+        "area_id": "0.0.0.1",
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.1.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "4.4.4.4",
+            "area_id": "0.0.0.1"
+          }
+        ]
+      },
+      {
+        "destination_kind": "network",
+        "destination": "172.16.2.0",
+        "mask": "255.255.255.0",
+        "path_type": "inter_area",
+        "cost": 15,
+        "type2_cost": 0,
+        "area_id": "0.0.0.0",
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "2.2.2.2",
+            "area_id": "0.0.0.0"
+          }
+        ]
+      },
+      {
+        "destination_kind": "network",
+        "destination": "198.51.100.0",
+        "mask": "255.255.255.0",
+        "path_type": "type_1_external",
+        "cost": 27,
+        "type2_cost": 0,
+        "area_id": "0.0.0.0",
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "5.5.5.5",
+            "area_id": "0.0.0.0"
+          }
+        ]
+      },
+      {
+        "destination_kind": "network",
+        "destination": "203.0.113.0",
+        "mask": "255.255.255.0",
+        "path_type": "type_2_external",
+        "cost": 15,
+        "type2_cost": 7,
+        "area_id": "0.0.0.0",
+        "path_count": 1,
+        "paths": [
+          {
+            "interface": "10.0.0.1",
+            "next_router": "0.0.0.0",
+            "advertising_router": "5.5.5.5",
+            "area_id": "0.0.0.0"
+          }
+        ]
+      }
+    ]
+  }
+}

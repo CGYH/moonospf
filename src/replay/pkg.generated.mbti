@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "CGYH/moonospf/src/replay"
+
+import {
+  "CGYH/moonospf/src/bytes",
+  "CGYH/moonospf/src/spf",
+}
+
+// Values
+pub fn parse_capture(String) -> Array[Bytes] raise @bytes.OspfError
+
+pub fn replay(Array[Bytes], Int64, Bool, (Int64, Int64) -> Int64) -> ReplayResult raise @bytes.OspfError
+
+// Errors
+
+// Types and methods
+pub(all) struct ReplayResult {
+  packet_count : Int32
+  update_count : Int32
+  installed : Int32
+  replaced : Int32
+  duplicates : Int32
+  older : Int32
+  table : @spf.RouteTable
+}
+
+// Type aliases
+
+// Traits

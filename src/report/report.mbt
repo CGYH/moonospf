@@ -354,3 +354,17 @@ fn next_hops_json(hops : Array[@spf.NextHop]) -> String {
   }
   "[" + items.join(",") + "]"
 }
+
+///|
+/// The counters cover installation events. The table is the final snapshot.
+pub fn replay_json(result : @replay.ReplayResult) -> String {
+  object([
+    ("packet_count", result.packet_count.to_string()),
+    ("update_count", result.update_count.to_string()),
+    ("installed", result.installed.to_string()),
+    ("replaced", result.replaced.to_string()),
+    ("duplicates", result.duplicates.to_string()),
+    ("older", result.older.to_string()),
+    ("table", multarea_json(result.table)),
+  ])
+}
