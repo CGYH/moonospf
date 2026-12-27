@@ -220,7 +220,7 @@ test "16.6 external incremental invalidates only the destination external route"
 }
 
 ///|
-test "16.3 unreachable destination is not revived by a transit summary" {
+test "an empty collection of areas yields an empty routing table" {
   let table = RouteTable::compute([], lid("1.1.1.1"), true, fn(_, _) { 0 })
   assert_eq(table.routes.length(), 0)
 }

@@ -51,15 +51,7 @@ pub fn replay(
       let db = match lsa.header.ls_type {
         AsExternal => external
         Other(_) => raise @bytes.Unsupported(prefix + ".lsa.ls_type")
-        Router => {
-          if lsa.header.link_state_id != lsa.header.advertising_router {
-            raise @bytes.InvalidValue(
-              prefix + ".router",
-              "LSID does not match advertising router",
-            )
-          }
-          area.db
-        }
+        // Strict LSA decoding has already validated the Router-LSA identity.
         _ => area.db
       }
       match db.install(lsa) {
@@ -110,8 +102,9 @@ fn find_area(areas : Array[@spf.AreaInput], id : Int64) -> @spf.AreaInput {
 /// Accept a JSON array of hex strings or the packet fixture representation
 /// with an input.value string. The expected results never enter computation.
 pub fn parse_capture(text : String) -> Array[Bytes] raise @bytes.OspfError {
-  let data = @json.parse(text) catch {
-    _ => raise @bytes.InvalidValue("packets", "invalid JSON")
+  let data = @json.parse(text, reject_duplicate_keys=true) catch {
+    error =>
+      raise @bytes.InvalidValue("packets", "invalid JSON: " + error.to_string())
   }
   let items = match data {
     Array(items) => items
@@ -119,20 +112,29 @@ pub fn parse_capture(text : String) -> Array[Bytes] raise @bytes.OspfError {
   }
   let packets : Array[Bytes] = []
   for i in 0..<items.length() {
+    let field = "packets[" + i.to_string() + "]"
     let hex = match items[i] {
       String(value) => Some(value)
       Object(fields) =>
         match fields.get("input") {
-          Some(Object(input)) =>
+          Some(Object(input)) => {
+            match input.get("encoding") {
+              None | Some(String("hex")) => ()
+              _ =>
+                raise @bytes.InvalidValue(
+                  field + ".input.encoding",
+                  "expected hex",
+                )
+            }
             match input.get("value") {
               Some(String(value)) => Some(value)
               _ => None
             }
+          }
           _ => None
         }
       _ => None
     }
-    let field = "packets[" + i.to_string() + "]"
     match hex {
       None =>
         raise @bytes.InvalidValue(field, "expected a hex string or input.value")

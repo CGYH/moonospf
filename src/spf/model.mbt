@@ -27,7 +27,8 @@ pub fn VertexKind::name(self : VertexKind) -> String {
 ///|
 /// One next hop: the outgoing interface address plus, when the path crosses a
 /// broadcast/NBMA network, the next router's interface address (RFC 2328
-/// 16.1.1). `next_router` is 0 when the destination is directly attached.
+/// 16.1.1). `next_router` is zero for a directly attached network or a
+/// point-to-point hop. A local, nonzero forwarding address can be the peer.
 #derive(Eq)
 pub(all) struct NextHop {
   interface : Int64
@@ -43,8 +44,8 @@ pub(all) struct RoutePath {
 }
 
 ///|
-/// A vertex in the shortest-path tree after stage 1 (transit vertices) or after
-/// stage 2 (stub networks, which have no LSA of their own).
+/// A stage 1 router or transit network. Stage 2 adds routes for stubs,
+/// leaving the vertex list unchanged.
 pub(all) struct SpfVertex {
   kind : VertexKind
   id : Int64
@@ -62,8 +63,6 @@ pub(all) enum RouteKind {
   RouteRouter
   RouteNetwork
 }
-
-// RFC 2328 16.5 case 1 vs case 2 entry point (implementation in model layer).
 
 ///|
 pub fn RouteKind::name(self : RouteKind) -> String {
@@ -147,12 +146,12 @@ pub fn merge_route_paths(
 ) -> Array[RoutePath] {
   let result : Array[RoutePath] = []
   for path in left {
-    if !has_route_path(result, path) {
+    if !result.contains(path) {
       result.push(path)
     }
   }
   for path in right {
-    if !has_route_path(result, path) {
+    if !result.contains(path) {
       result.push(path)
     }
   }
@@ -160,71 +159,33 @@ pub fn merge_route_paths(
 }
 
 ///|
-fn has_route_path(paths : Array[RoutePath], path : RoutePath) -> Bool {
-  for existing in paths {
-    if existing.next_hop.interface == path.next_hop.interface &&
-      existing.next_hop.next_router == path.next_hop.next_router &&
-      existing.advertising_router == path.advertising_router &&
-      existing.area_id == path.area_id {
-      return true
-    }
-  }
-  false
-}
-
-///|
 pub fn sort_route_paths(paths : Array[RoutePath]) -> Array[RoutePath] {
-  let result : Array[RoutePath] = []
-  for path in paths {
-    result.push(path)
-  }
-  for i in 1..<result.length() {
-    let mut j = i
-    while j > 0 && route_path_before(result[j], result[j - 1]) {
-      let tmp = result[j - 1]
-      result.set(j - 1, result[j])
-      result.set(j, tmp)
-      j = j - 1
+  let result = paths.copy()
+  result.sort_by(fn(left, right) {
+    let order = compare_hops(left.next_hop, right.next_hop)
+    if order != 0 {
+      order
+    } else if left.advertising_router != right.advertising_router {
+      left.advertising_router.compare(right.advertising_router)
+    } else {
+      left.area_id.compare(right.area_id)
     }
-  }
+  })
   result
 }
 
 ///|
-fn route_path_before(left : RoutePath, right : RoutePath) -> Bool {
-  if left.next_hop.interface != right.next_hop.interface {
-    left.next_hop.interface < right.next_hop.interface
-  } else if left.next_hop.next_router != right.next_hop.next_router {
-    left.next_hop.next_router < right.next_hop.next_router
-  } else if left.advertising_router != right.advertising_router {
-    left.advertising_router < right.advertising_router
+fn compare_hops(left : NextHop, right : NextHop) -> Int32 {
+  if left.interface != right.interface {
+    left.interface.compare(right.interface)
   } else {
-    left.area_id < right.area_id
+    left.next_router.compare(right.next_router)
   }
 }
 
 ///|
-/// Deterministic ordering for next hops: interface first, then next router.
 fn sort_next_hops(hops : Array[NextHop]) -> Array[NextHop] {
-  let copy : Array[NextHop] = []
-  for hop in hops {
-    copy.push(hop)
-  }
-  for i in 1..<copy.length() {
-    let mut j = i
-    while j > 0 &&
-          (
-            copy[j - 1].interface > copy[j].interface ||
-            (
-              copy[j - 1].interface == copy[j].interface &&
-              copy[j - 1].next_router > copy[j].next_router
-            )
-          ) {
-      let tmp = copy[j - 1]
-      copy.set(j - 1, copy[j])
-      copy.set(j, tmp)
-      j = j - 1
-    }
-  }
+  let copy = hops.copy()
+  copy.sort_by(compare_hops)
   copy
 }
