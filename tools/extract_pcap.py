@@ -3,9 +3,9 @@
 
 Optional development helper. The MoonBit library and CLI do not require Python.
 
-The pcap files are the Wireshark SampleCaptures `ospf.cap` (Simple OSPF
-initialization) and `ospf-md5.cap`. They are test *inputs*; no Wireshark code is
-copied.
+Supply your own classic Ethernet pcap. The output can contain credentials,
+addresses and other private data. Keep both files outside the repository.
+Only the declared OSPF packet is saved, without any authentication trailer.
 """
 import argparse
 import json
@@ -57,7 +57,12 @@ def ospf_pdu(frame):
     # is not part of the OSPF PDU, so slice by the IP total length.
     pdu = ip[ihl:total]
     declared = struct.unpack(">H", pdu[2:4])[0]
-    return pdu[:declared] if 24 <= declared <= len(pdu) else None
+    if not 24 <= declared <= len(pdu):
+        return None
+    trailer = pdu[19] if pdu[14:16] == bytes([0, 2]) else 0
+    if len(pdu) != declared + trailer:
+        return None
+    return pdu[:declared]
 
 
 def main():
@@ -69,6 +74,13 @@ def main():
     parser.add_argument("--retrieved", type=date.fromisoformat, help="source acquisition date (YYYY-MM-DD)")
     args = parser.parse_args()
 
+    output = Path(args.out).resolve()
+    if output == Path(args.pcap).resolve() or (output.exists() and output.samefile(args.pcap)):
+        parser.error("--out must not overwrite the source capture")
+    if output.is_relative_to(Path(__file__).resolve().parents[1] / "fixtures"):
+        parser.error("save local captures outside the default fixtures directory")
+    if args.limit < 0:
+        parser.error("--limit must be non-negative")
     packets = read_pcap(args.pcap)
     cases = []
     by_type = {}
@@ -80,8 +92,6 @@ def main():
             continue
         packet_type = pdu[1]
         by_type[packet_type] = by_type.get(packet_type, 0) + 1
-        if args.limit and len(cases) >= args.limit:
-            continue
         case = {
             "case_id": "ref-%s-p%02d" % (args.origin, index),
             "category": "reference",
@@ -98,6 +108,8 @@ def main():
         if args.retrieved:
             case["source"]["retrieved"] = args.retrieved.isoformat()
         cases.append(case)
+        if args.limit and len(cases) >= args.limit:
+            break
     if not cases:
         raise SystemExit("no complete OSPFv2 PDUs found")
     with open(args.out, "w", encoding="utf-8") as handle:

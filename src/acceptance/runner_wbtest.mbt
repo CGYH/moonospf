@@ -46,7 +46,7 @@ test "changing any path field fails with the same path count" {
 
 ///|
 test "rejecting an authentication case for the wrong reason fails acceptance" {
-  let text = "{\"case_id\":\"reason\",\"category\":\"authentication\",\"kind\":\"authentication\",\"expected_type\":0,\"input\":{\"value\":\"0201002cc0a8aa0800000001273a00000000000000000000ffffff00000a020100000028c0a8aa0800000000\"},\"expect\":\"rejected\",\"expect_reason\":\"packet checksum mismatch\"}"
+  let text = "{\"case_id\":\"reason\",\"category\":\"authentication\",\"kind\":\"authentication\",\"expected_type\":0,\"input\":{\"value\":\"0201002cc000020b0000000024ba00000000000000000000ffffff0000050250000000140a46000c0a46000b\"},\"expect\":\"rejected\",\"expect_reason\":\"packet checksum mismatch\"}"
   let valid = run_all_files([("auth.json", text)])
   assert_eq(valid.pass, 1)
   let wrong = text.replace(

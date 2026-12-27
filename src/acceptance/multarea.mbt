@@ -179,7 +179,8 @@ fn multarea_expected_int(
   index : Int32,
 ) -> Result[Int32, String] {
   match object.get(key) {
-    Some(Number(value, ..)) if value >= 0.0 &&
+    Some(Number(value, repr~)) if @number.exact_integer(repr) &&
+      value >= 0.0 &&
       value <= 2147483647.0 &&
       value.to_int().to_double() == value => Ok(value.to_int())
     _ =>

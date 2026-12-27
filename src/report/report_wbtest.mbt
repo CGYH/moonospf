@@ -1,6 +1,6 @@
 ///|
-test "packet JSON is deterministic and complete for a captured hello" {
-  let hex = "0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+test "packet JSON is deterministic and complete for a two-neighbor lab Hello" {
+  let hex = "02010034c000020b00000000a19500000000000000000000ffffff0000050250000000140a46000c0a46000bc000020cc000020f"
   let bytes = @bytes.from_hex(hex).unwrap()
   let packet = @packet.decode_packet(bytes, @lsa.DecodeOptions::strict()) catch {
     _ => abort("fixture must decode")
@@ -9,15 +9,15 @@ test "packet JSON is deterministic and complete for a captured hello" {
   let second = packet_json(packet)
   assert_eq(first, second)
   assert_true(first.contains("\"type\":\"hello\""))
-  assert_true(first.contains("\"router_id\":\"192.168.170.8\""))
+  assert_true(first.contains("\"router_id\":\"192.0.2.11\""))
   assert_true(first.contains("\"network_mask\":\"255.255.255.0\""))
-  assert_true(first.contains("\"hello_interval\":10"))
+  assert_true(first.contains("\"hello_interval\":5"))
 }
 
 ///|
 test "error envelope carries a stable code and field" {
   let bad = @bytes.from_hex(
-    "0301002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000",
+    "03010034c000020b00000000a19500000000000000000000ffffff0000050250000000140a46000c0a46000bc000020cc000020f",
   ).unwrap()
   let result = Ok(@packet.decode_packet(bad, @lsa.DecodeOptions::strict())) catch {
     error => Err(error)
@@ -82,9 +82,9 @@ test "multi-area JSON preserves deterministic ECMP path tuples" {
 ///|
 test "simple password stays in the codec but not the report" {
   let bytes = @bytes.from_hex(
-    "0201002c0101010100000000000000016162636465666768ffffff00000a0201000000280000000000000000",
+    "0201002c010101010000000075b800016162636465666768ffffffc00009021100000024c000020bc000020c",
   ).unwrap()
-  let packet = @packet.decode_packet(bytes, @lsa.DecodeOptions::lenient())
+  let packet = @packet.decode_packet(bytes, @lsa.DecodeOptions::strict())
   let wire = @packet.encode_packet(packet)
   let parsed = @packet.decode_packet(wire, @lsa.DecodeOptions::strict())
   assert_eq(@bytes.to_hex(parsed.header().authentication), "6162636465666768")

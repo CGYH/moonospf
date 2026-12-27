@@ -59,32 +59,30 @@ fn run_fixture_file(
   text : String,
   cases : Array[CaseResult],
 ) -> Unit {
-  let parsed = Some(@json.parse(text)) catch { _ => None }
-  match parsed {
-    None => {
-      let message = "invalid JSON"
-      cases.push(case_result(name, "parse", Fail(message)))
+  let value = @json.parse(
+    text,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
+    error => {
+      cases.push(
+        case_result(name, "parse", Fail("invalid JSON: " + error.to_string())),
+      )
       return
     }
-    Some(value) => {
-      let entries = match value {
-        @json.Json::Object(_) => [value]
-        @json.Json::Array(values) => values
-        _ => []
-      }
-      if entries.length() == 0 {
-        cases.push(
-          case_result(
-            name,
-            "parse",
-            Fail("expected an object or nonempty array"),
-          ),
-        )
-      }
-      for entry in entries {
-        evaluate_case(entry, cases)
-      }
-    }
+  }
+  let entries = match value {
+    Object(_) => [value]
+    Array(values) => values
+    _ => []
+  }
+  if entries.is_empty() {
+    cases.push(
+      case_result(name, "parse", Fail("expected an object or nonempty array")),
+    )
+  }
+  for entry in entries {
+    evaluate_case(entry, cases)
   }
 }
 
@@ -161,18 +159,28 @@ fn dispatch_case(object : Map[String, Json], category : String) -> CaseStatus {
 }
 
 ///|
+fn packet_input(object : Map[String, Json]) -> Result[Bytes, String] {
+  guard object.get("input") is Some(Object(input)) else {
+    return Err("missing input object")
+  }
+  match input.get("encoding") {
+    None | Some(String("hex")) => ()
+    _ => return Err("input.encoding must be hex")
+  }
+  guard input.get("value") is Some(String(text)) else {
+    return Err("input.value must be a hex string")
+  }
+  match @bytes.from_hex(text) {
+    Some(value) => Ok(value)
+    None => Err("input is not valid hex")
+  }
+}
+
+///|
 fn run_case(object : Map[String, Json], category : String) -> CaseStatus {
-  let input = match object.get("input") {
-    Some(@json.Json::Object(fields)) => fields
-    _ => return Fail("missing input object")
-  }
-  let hex = match input.get("value") {
-    Some(String(text)) => text
-    _ => return Fail("input.value must be a hex string")
-  }
-  let bytes = match @bytes.from_hex(hex) {
-    Some(value) => value
-    None => return Fail("input is not valid hex")
+  let bytes = match packet_input(object) {
+    Ok(value) => value
+    Err(message) => return Fail(message)
   }
   let expect_ok = match object.get("expect") {
     Some(@json.Json::Object(fields)) =>
@@ -219,22 +227,20 @@ fn match_expected_error(
   object : Map[String, Json],
   error : @bytes.OspfError,
 ) -> CaseStatus {
-  let expected = match object.get("expect") {
-    Some(@json.Json::Object(fields)) =>
-      match fields.get("error") {
-        Some(Object(error_fields)) =>
-          match error_fields.get("code") {
-            Some(String(code)) => code
-            _ => ""
-          }
-        _ => ""
-      }
-    _ => ""
+  guard object.get("expect") is Some(Object(expect)) &&
+    expect.get("error") is Some(Object(fields)) &&
+    fields.get("code") is Some(String(code)) else {
+    return Fail("expect.error.code must be a string")
   }
-  if expected == error.code() {
-    Pass
-  } else {
-    Fail("expected error '" + expected + "' but got '" + error.code() + "'")
+  if code != error.code() {
+    return Fail("expected error '" + code + "' but got '" + error.code() + "'")
+  }
+  // Earlier fixtures specified only the class of error. When an exact field
+  // is supplied, a different failure of the same class cannot satisfy it.
+  match fields.get("field") {
+    None => Pass
+    Some(String(field)) if field == error.field_name() => Pass
+    _ => Fail("expect.error.field differs, got " + error.field_name())
   }
 }
 
@@ -361,51 +367,7 @@ fn run_spf_case(object : Map[String, Json]) -> CaseStatus {
 /// Re-serialises the parsed fixture object so the SPF parser can consume it
 /// without a second JSON implementation in this package.
 fn json_text(object : Map[String, Json]) -> String {
-  let out = StringBuilder()
-  write_json(object, out)
-  out.to_string()
-}
-
-///|
-fn write_json(object : Map[String, Json], out : StringBuilder) -> Unit {
-  out.write_char('{')
-  let mut first = true
-  for key, value in object {
-    if !first {
-      out.write_char(',')
-    }
-    first = false
-    out.write_string(@out_json.json_escape(key))
-    out.write_char(':')
-    write_value(value, out)
-  }
-  out.write_char('}')
-}
-
-///|
-fn write_value(value : Json, out : StringBuilder) -> Unit {
-  match value {
-    @json.Json::Null => out.write_string("null")
-    @json.Json::True => out.write_string("true")
-    @json.Json::False => out.write_string("false")
-    @json.Json::String(text) => out.write_string(@out_json.json_escape(text))
-    @json.Json::Number(number, repr~) =>
-      match repr {
-        Some(text) => out.write_string(text)
-        None => out.write_string(number.to_string())
-      }
-    @json.Json::Array(values) => {
-      out.write_char('[')
-      for index in 0..<values.length() {
-        if index > 0 {
-          out.write_char(',')
-        }
-        write_value(values[index], out)
-      }
-      out.write_char(']')
-    }
-    @json.Json::Object(fields) => write_json(fields, out)
-  }
+  Json::object(object).stringify()
 }
 
 ///|
@@ -454,7 +416,8 @@ fn check_routes(
       }
     }
     match entry.get("cost") {
-      Some(Number(n, ..)) if n == route.cost.to_double() => ()
+      Some(Number(n, repr~)) if @number.exact_integer(repr) &&
+        n == route.cost.to_double() => ()
       _ =>
         return Fail(
           "route[" + index.to_string() + "] cost differs or is missing",
