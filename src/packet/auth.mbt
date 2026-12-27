@@ -78,7 +78,8 @@ pub(all) enum AuthVerdict {
 }
 
 ///|
-/// Offline checks that do not require clocks, neighbors or a digest provider.
+/// Checks only the authentication envelope. Use decode_packet separately
+/// for protocol version, type and body validation.
 /// Cryptographic field, replay and trailer checks are completed, but a valid
 /// result is explicitly unverified: MD5 itself is not claimed here.
 pub fn verify_offline_authentication(
@@ -91,16 +92,12 @@ pub fn verify_offline_authentication(
     raise @bytes.Truncated("packet.header", 24, pdu.length())
   }
   let auth_type = @bytes.peek_u16(pdu, 14).unwrap()
-  let authentication = match @bytes.from_view(pdu, 16, 24) {
-    Some(value) => value
-    None => Bytes::make(0, b'\x00')
-  }
+  let authentication = pdu[16:24].to_owned()
   validate_auth_fields(auth_type, authentication)
   let packet_length = @bytes.peek_u16(pdu, 2).unwrap()
   if packet_length < 24 || packet_length > pdu.length() {
     raise @bytes.InvalidValue("packet.length", "outside received buffer")
   }
-  let body = @bytes.from_view(pdu, 0, packet_length).unwrap()
   if auth_type != expected_type {
     return Rejected("AuType does not match interface configuration")
   }
@@ -109,14 +106,14 @@ pub fn verify_offline_authentication(
       if packet_length != pdu.length() {
         return Rejected("unexpected authentication trailer")
       }
-      if !@checksum.verify_packet_checksum(body) {
+      if !@checksum.verify_packet_checksum(pdu) {
         return Rejected("packet checksum mismatch")
       }
       if auth_type == 0 {
         Authenticated
       } else if simple_password.length() != 8 {
         Rejected("configured simple password is not 64 bits")
-      } else if simple_password_matches(pdu, simple_password) {
+      } else if authentication == simple_password {
         Authenticated
       } else {
         Rejected("simple password mismatch")
@@ -139,17 +136,4 @@ pub fn verify_offline_authentication(
     }
     _ => Rejected("reserved AuType")
   }
-}
-
-///|
-fn simple_password_matches(pdu : Bytes, password : Bytes) -> Bool {
-  if password.length() != 8 {
-    return false
-  }
-  for index in 0..<8 {
-    if pdu.at(16 + index) != password.at(index) {
-      return false
-    }
-  }
-  true
 }

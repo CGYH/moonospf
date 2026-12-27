@@ -2,9 +2,9 @@
 /// A single-area link state database.
 ///
 /// The database is keyed by the LSA identity from RFC 2328 12.1: LS type, Link
-/// State ID and Advertising Router. Insertion keeps the most recently received
-/// instance for a key (the caller decides which instance is newer); iteration
-/// is sorted so that reports and SPF output are deterministic.
+/// State ID and Advertising Router. Use insert for unconditional replacement
+/// and install for recency-aware updates of validated LSAs. sorted_entries
+/// returns a deterministic snapshot without changing insertion order.
 pub(all) struct Lsdb {
   entries : Array[@lsa.Lsa]
 }
@@ -15,25 +15,39 @@ pub fn Lsdb::new() -> Lsdb {
 }
 
 ///|
-/// Key used for identity and ordering: type code, then link state ID, then
-/// advertising router.
-fn lsa_sort_key(lsa : @lsa.Lsa) -> String {
-  lsa.header.key()
+/// Use the numeric tuple for all lookups and updates. A formatted identity
+/// is for stable output only, never for protocol comparisons.
+fn Lsdb::index_of(
+  self : Lsdb,
+  ls_type : Int32,
+  link_state_id : Int64,
+  advertising_router : Int64,
+) -> Int32? {
+  for index, lsa in self.entries {
+    if lsa.header.ls_type.code() == ls_type &&
+      lsa.header.link_state_id == link_state_id &&
+      lsa.header.advertising_router == advertising_router {
+      return Some(index)
+    }
+  }
+  None
 }
 
 ///|
 /// Inserts or replaces an LSA. Returns `true` when a previous instance with the
 /// same identity existed.
 pub fn Lsdb::insert(self : Lsdb, lsa : @lsa.Lsa) -> Bool {
-  let key = lsa_sort_key(lsa)
-  for index in 0..<self.entries.length() {
-    if lsa_sort_key(self.entries[index]) == key {
-      self.entries.set(index, lsa)
-      return true
+  let h = lsa.header
+  match self.index_of(h.ls_type.code(), h.link_state_id, h.advertising_router) {
+    Some(i) => {
+      self.entries[i] = lsa
+      true
+    }
+    None => {
+      self.entries.push(lsa)
+      false
     }
   }
-  self.entries.push(lsa)
-  false
 }
 
 ///|
@@ -50,14 +64,10 @@ pub fn Lsdb::lookup(
   link_state_id : Int64,
   advertising_router : Int64,
 ) -> @lsa.Lsa? {
-  for lsa in self.entries {
-    if lsa.header.ls_type.code() == ls_type &&
-      lsa.header.link_state_id == link_state_id &&
-      lsa.header.advertising_router == advertising_router {
-      return Some(lsa)
-    }
+  match self.index_of(ls_type, link_state_id, advertising_router) {
+    Some(i) => Some(self.entries[i])
+    None => None
   }
-  None
 }
 
 ///|
@@ -90,21 +100,8 @@ pub fn Lsdb::lookup_usable(
 /// Sorted snapshot of all entries, ordered by identity string. The sort is
 /// stable across insertion orders, which is what the determinism checks rely on.
 pub fn Lsdb::sorted_entries(self : Lsdb) -> Array[@lsa.Lsa] {
-  let copy : Array[@lsa.Lsa] = []
-  for entry in self.entries {
-    copy.push(entry)
-  }
-  // Insertion sort keeps the dependency surface at zero and is deterministic;
-  // P0 databases are small (single area, fixture scale).
-  for i in 1..<copy.length() {
-    let mut j = i
-    while j > 0 && lsa_sort_key(copy[j - 1]) > lsa_sort_key(copy[j]) {
-      let tmp = copy[j - 1]
-      copy.set(j - 1, copy[j])
-      copy.set(j, tmp)
-      j = j - 1
-    }
-  }
+  let copy = self.entries.copy()
+  copy.sort_by_key(fn(lsa) { lsa.header.key() })
   copy
 }
 

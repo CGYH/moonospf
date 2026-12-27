@@ -61,28 +61,11 @@ pub(all) struct LsaHeader {
 
 ///|
 pub fn LsaHeader::key(self : LsaHeader) -> String {
-  self.ls_type.name() +
+  LsaType::from_code(self.ls_type.code()).name() +
   "|" +
-  dotted_quad_id(self.link_state_id) +
+  @bytes.dotted_quad(self.link_state_id) +
   "|" +
-  dotted_quad_id(self.advertising_router)
-}
-
-///|
-/// Identifiers are printed as dotted quads; this helper keeps the dependency on
-/// src/bytes explicit without importing it into the data model.
-fn dotted_quad_id(value : Int64) -> String {
-  let a = (value >> 24) & 0xFFL
-  let b = (value >> 16) & 0xFFL
-  let c = (value >> 8) & 0xFFL
-  let d = value & 0xFFL
-  a.to_string() +
-  "." +
-  b.to_string() +
-  "." +
-  c.to_string() +
-  "." +
-  d.to_string()
+  @bytes.dotted_quad(self.advertising_router)
 }
 
 ///|
@@ -124,8 +107,8 @@ pub(all) struct RouterLink {
   link_data : Int64
   kind : RouterLinkKind
   metric : Int32
-  /// Raw TOS blocks (4 bytes each) preserved for round-trip fidelity; P0 does
-  /// not interpret non-zero TOS.
+  /// Raw TOS blocks (4 bytes each) preserved for round-trip fidelity.
+  /// Route computation only uses the primary metric.
   tos_blocks : Array[Bytes]
 }
 

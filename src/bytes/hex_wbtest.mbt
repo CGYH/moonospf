@@ -1,9 +1,9 @@
 ///|
 test "dotted quad round trip" {
-  assert_eq(dotted_quad(0xC0A8AA08), "192.168.170.8")
+  assert_eq(dotted_quad(0xCB00714D), "203.0.113.77")
   assert_eq(dotted_quad(0), "0.0.0.0")
   assert_eq(dotted_quad(0xFFFFFF00), "255.255.255.0")
-  assert_eq(parse_dotted_quad("192.168.170.8"), Some(0xC0A8AA08L))
+  assert_eq(parse_dotted_quad("203.0.113.77"), Some(0xCB00714DL))
   assert_eq(parse_dotted_quad("0.0.0.0"), Some(0L))
   assert_eq(parse_dotted_quad("255.255.255.255"), Some(4294967295L))
 }

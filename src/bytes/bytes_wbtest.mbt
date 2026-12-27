@@ -1,7 +1,7 @@
 ///|
 test "reader decodes big-endian integers" {
   let data = Bytes::from_array([
-    b'\x02', b'\x01', b'\x00', b'\x2c', b'\xc0', b'\xa8', b'\xaa', b'\x08',
+    b'\x02', b'\x01', b'\x00', b'\x2c', b'\xcb', b'\x00', b'\x71', b'\x4d',
   ])
   let reader = ByteReader::new(data)
   let version = reader.u8("version") catch { _ => -1 }
@@ -11,7 +11,7 @@ test "reader decodes big-endian integers" {
   assert_eq(version, 2)
   assert_eq(kind, 1)
   assert_eq(length, 44)
-  assert_eq(router, 0xC0A8AA08)
+  assert_eq(router, 0xCB00714D)
   assert_eq(reader.remaining(), 0)
 }
 
@@ -70,9 +70,9 @@ test "writer produces big-endian output" {
   writer.u8(2)
   writer.u8(1)
   writer.u16(44)
-  writer.u32(0xC0A8AA08)
+  writer.u32(0xCB00714D)
   writer.u24(0xFFFFFF)
-  assert_eq(to_hex(writer.to_bytes()), "0201002cc0a8aa08ffffff")
+  assert_eq(to_hex(writer.to_bytes()), "0201002ccb00714dffffff")
   assert_eq(writer.length(), 11)
 }
 
@@ -107,4 +107,69 @@ test "writer ignores invalid patch offsets without wraparound" {
     writer.patch_u24(offset, 0)
   }
   assert_eq(to_hex(writer.to_bytes()), "01020304")
+}
+
+///|
+test "public cursor positions cannot turn a checked read into an out-of-bounds access" {
+  let reader = ByteReader::new(Bytes::make(2, 0))
+  for position in [-1, 3, 0x7fffffff] {
+    reader.pos = position
+    let result = try {
+      let _ = reader.u8("field")
+      ""
+    } catch {
+      err => err.code() + "/" + err.field_name()
+    }
+    assert_eq(result, "invalid_value/field")
+    assert_eq(reader.position(), position)
+    assert_eq(reader.remaining(), 0)
+  }
+}
+
+///|
+test "byte ranges, partial writes and empty reads honor exact boundaries" {
+  let writer = ByteWriter::new()
+  writer.u32(0x81000000L)
+  writer.patch_u24(1, 0xfedcba)
+  let data = writer.to_bytes()
+  assert_eq(hex_json_body(data), "81fedcba")
+  let reader = ByteReader::new(data)
+  assert_eq(reader.u8("flags"), 0x81)
+  assert_eq(reader.u24("metric"), 0xfedcba)
+  assert_eq(reader.bytes("end", 0), Bytes::make(0, 0))
+  assert_eq(from_view(data, 0, 1), Some(Bytes::make(1, 0x81)))
+  assert_eq(from_view(data, 1, 0), None)
+  assert_eq(from_view(data, -1, 0), None)
+  assert_eq(from_view(data, 2, 5), None)
+  assert_eq(from_hex("81-FE\rDC:BA"), Some(data))
+}
+
+///|
+test "protocol errors have stable diagnostics and never expose input bytes" {
+  let errors : Array[(OspfError, String, String, String)] = [
+    (
+      Truncated("data", 2, 1),
+      "truncated",
+      "data",
+      "truncated data: need 2 bytes, have 1",
+    ),
+    (
+      InvalidValue("field", "range"),
+      "invalid_value",
+      "field",
+      "invalid field: range",
+    ),
+    (
+      ChecksumMismatch("lsa"),
+      "checksum_mismatch",
+      "lsa",
+      "checksum mismatch: lsa",
+    ),
+    (Unsupported("flag"), "unsupported", "flag", "unsupported: flag"),
+  ]
+  for (err, code, field, message) in errors {
+    assert_eq(err.code(), code)
+    assert_eq(err.field_name(), field)
+    assert_eq(err.message(), message)
+  }
 }

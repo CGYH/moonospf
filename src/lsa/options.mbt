@@ -30,13 +30,15 @@ pub fn Options::decode(raw : Int32) -> Options raise @bytes.OspfError {
 }
 
 ///|
+/// Manually constructed Options must keep unknown bits in their own
+/// positions, even if the caller supplied the entire received byte.
 pub fn Options::encode(self : Options) -> Int32 {
   (if self.dc { 0x20 } else { 0 }) +
   (if self.ea { 0x10 } else { 0 }) +
   (if self.np { 0x08 } else { 0 }) +
   (if self.mc { 0x04 } else { 0 }) +
   (if self.e { 0x02 } else { 0 }) +
-  self.unassigned
+  (self.unassigned & (0xff ^ OPTIONS_ASSIGNED_MASK))
 }
 
 ///|
@@ -76,11 +78,24 @@ pub fn validate_lsa_options(lsa : Lsa, stub_area : Bool) -> Array[String] {
     _ => return ["options does not fit in one octet"]
   }
   let result = options.diagnostics()
-  if lsa.header.ls_type == AsExternal && !options.e {
-    result.push("AS-external-LSA must advertise E-bit (12.1.2)")
-  }
-  if stub_area && options.e && lsa.header.ls_type != AsExternal {
-    result.push("area-scoped LSA in a stub area must clear E-bit (12.1.2)")
+  // RFC 2328 12.1.2 treats E as informational. Unknown LSA extensions
+  // have no area scope defined by this specification.
+  match lsa.header.ls_type {
+    Other(_) => ()
+    AsExternal =>
+      if !options.e {
+        result.push("AS-external-LSA should advertise E-bit (12.1.2)")
+      }
+    _ =>
+      if stub_area && options.e {
+        result.push(
+          "area-scoped LSA in a stub area should clear E-bit (12.1.2)",
+        )
+      } else if !stub_area && !options.e {
+        result.push(
+          "area-scoped LSA in a non-stub area should set E-bit (12.1.2)",
+        )
+      }
   }
   result
 }

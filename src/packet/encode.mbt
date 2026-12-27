@@ -1,10 +1,10 @@
 ///|
 /// Encodes a complete OSPF PDU. The packet length and checksum are recomputed,
-/// so callers may leave both as zero in the input value.
+/// as is the LSU advertisement count. Callers may leave these fields as zero.
 ///
 /// Authentication type 2 (cryptographic) is left with a zero checksum because
-/// RFC 2328 appendix D excludes that field from the checksum for AuType 2; P0
-/// only round-trips the field and does not verify keys.
+/// RFC 2328 appendix D sets it to zero for AuType 2. The packet stops at
+/// Packet Length. Authentication trailers are handled separately.
 pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
   let header = packet.header()
   validate_auth_fields(header.auth_type, header.authentication)
@@ -51,6 +51,11 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
       writer.u32(hello.router_dead_interval)
       writer.u32(hello.designated_router)
       writer.u32(hello.backup_designated_router)
+      @bytes.check_uint(
+        "packet.length",
+        hello.neighbors.length(),
+        (65535 - 44) / 4,
+      )
       for neighbor in hello.neighbors {
         @bytes.check_u32("hello.neighbor", neighbor)
         writer.u32(neighbor)
@@ -67,11 +72,17 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
         (if dd.ms_bit { 0x01 } else { 0 })
       writer.u8(flags)
       writer.u32(dd.dd_sequence)
+      @bytes.check_uint(
+        "packet.length",
+        dd.lsa_headers.length(),
+        (65535 - 32) / 20,
+      )
       for lsa_header in dd.lsa_headers {
         write_lsa_header(writer, lsa_header)
       }
     }
-    LinkStateRequest(_, requests) =>
+    LinkStateRequest(_, requests) => {
+      @bytes.check_uint("packet.length", requests.length(), (65535 - 24) / 12)
       for request in requests {
         @bytes.check_u32("lsr.ls_type", request.ls_type)
         @bytes.check_u32("lsr.link_state_id", request.link_state_id)
@@ -80,32 +91,29 @@ pub fn encode_packet(packet : Packet) -> Bytes raise @bytes.OspfError {
         writer.u32(request.link_state_id)
         writer.u32(request.advertising_router)
       }
+    }
     LinkStateUpdate(_, update) => {
       writer.u32(update.lsas.length().to_int64())
       for lsa in update.lsas {
-        writer.bytes(@lsa.encode_lsa_checked(lsa))
+        let wire = @lsa.encode_lsa_checked(lsa)
+        if wire.length() > 65535 - writer.length() {
+          raise @bytes.InvalidValue("packet.length", "PDU exceeds 65535 bytes")
+        }
+        writer.bytes(wire)
       }
     }
-    LinkStateAck(_, headers) =>
+    LinkStateAck(_, headers) => {
+      @bytes.check_uint("packet.length", headers.length(), (65535 - 24) / 20)
       for lsa_header in headers {
         write_lsa_header(writer, lsa_header)
       }
+    }
   }
-  let length = writer.length()
-  if length > 0xffff {
-    raise @bytes.InvalidValue("packet.length", "PDU exceeds 65535 bytes")
-  }
-  writer.patch_u16(2, length)
-  let bytes = writer.to_bytes()
+  writer.patch_u16(2, writer.length())
   if header.auth_type != 2 {
-    let checksum = @checksum.compute_packet_checksum(bytes)
-    let patched = @bytes.ByteWriter::new()
-    patched.bytes(bytes)
-    patched.patch_u16(12, checksum)
-    patched.to_bytes()
-  } else {
-    bytes
+    writer.patch_u16(12, @checksum.compute_packet_checksum(writer.to_bytes()))
   }
+  writer.to_bytes()
 }
 
 ///|

@@ -71,3 +71,13 @@ test "LSA options diagnose E and stub semantics without affecting routing" {
   assert_eq(validate_lsa_options(external, false).length(), 1)
   assert_eq(validate_lsa_options(external, true).length(), 1)
 }
+
+///|
+test "manually supplied unknown bits cannot override assigned options or escape an octet" {
+  let base = Options::decode(0x02)
+  for raw in [0x02, 0x3e, 0xff, -1, 0x100] {
+    let options = { ..base, unassigned: raw, }
+    assert_eq(options.encode(), 0x02 | (raw & 0xc1))
+    assert_eq(options.for_origination().encode(), 0x02)
+  }
+}

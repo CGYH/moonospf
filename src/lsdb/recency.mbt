@@ -118,31 +118,23 @@ pub(all) enum InstallAction {
 /// retransmission-list changes and neighbor acknowledgements are separate and
 /// are not claimed by this API.
 pub fn Lsdb::install(self : Lsdb, candidate : @lsa.Lsa) -> InstallAction {
-  match
-    self.lookup(
-      candidate.header.ls_type.code(),
-      candidate.header.link_state_id,
-      candidate.header.advertising_router,
-    ) {
-    None => {
-      let _ = self.insert(candidate)
-      InstalledNew
-    }
-    Some(current) =>
-      match compare_recency(candidate.header, current.header) {
-        Newer => {
-          let _ = self.insert(candidate)
-          ReplacedNewer
-        }
-        Same => IgnoredSame
-        Older => RejectedOlder
-        DifferentIdentity => InstalledNew
+  for i, current in self.entries {
+    match compare_recency(candidate.header, current.header) {
+      DifferentIdentity => continue
+      Newer => {
+        self.entries[i] = candidate
+        return ReplacedNewer
       }
+      Same => return IgnoredSame
+      Older => return RejectedOlder
+    }
   }
+  self.entries.push(candidate)
+  InstalledNew
 }
 
 ///|
-/// Content changes relevant to routing, excluding age alone and excluding
+/// Compare two instances of the same LSA, excluding ordinary aging and
 /// sequence/checksum changes (RFC 2328 13.2).
 pub fn routing_content_changed(before : @lsa.Lsa, after : @lsa.Lsa) -> Bool {
   before.header.options != after.header.options ||
