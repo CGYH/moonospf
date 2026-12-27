@@ -15,9 +15,7 @@
 /// Additional metadata (such as case_id and expect) is ignored. Fields used
 /// by the computation are checked before converting numbers to integers.
 pub fn parse_spf_fixture(text : String) -> Result[(@lsdb.Lsdb, Int64), String] {
-  let json = Ok(@json.parse(text)) catch {
-    _ => Err("fixture is not valid JSON")
-  }
+  let json = snapshot_json(text)
   match json {
     Err(message) => Err(message)
     Ok(value) => {
@@ -41,12 +39,8 @@ pub fn parse_spf_fixture(text : String) -> Result[(@lsdb.Lsdb, Int64), String] {
       for index in 0..<lsa_values.length() {
         match lsa_from_json(lsa_values[index], index) {
           Ok(lsa) =>
-            if db.insert(lsa) {
-              return Err(
-                "lsas[" +
-                index.to_string() +
-                "]: duplicate identity in snapshot",
-              )
+            if insert_snapshot(db, lsa, index) is Some(message) {
+              return Err(message)
             }
           Err(message) => return Err(message)
         }
@@ -78,10 +72,11 @@ fn integer_field(
   default : Int64?,
 ) -> Result[Int64, String] {
   match object.get(key) {
-    Some(Number(value, ..)) =>
+    Some(Number(value, repr~)) =>
       if value >= 0.0 &&
         value <= maximum.to_double() &&
-        value.to_int64().to_double() == value {
+        value.to_int64().to_double() == value &&
+        @number.exact_integer(repr) {
         Ok(value.to_int64())
       } else {
         Err(key + " must be an integer in 0.." + maximum.to_string())
@@ -225,11 +220,18 @@ fn lsa_from_json(value : Json, index : Int32) -> Result[@lsa.Lsa, String] {
           return Err("lsas[" + index.to_string() + "]: " + message)
       }
       let attached : Array[Int64] = []
-      for item in attached_json {
+      let members : Map[Int64, Bool] = Map([])
+      for i, item in attached_json {
         match item {
           String(text) =>
             match @bytes.parse_dotted_quad(text) {
-              Some(value) => attached.push(value)
+              Some(value) => {
+                if members.contains(value) {
+                  return Err(prefix + ".attached[\{i}]: duplicate router")
+                }
+                members[value] = true
+                attached.push(value)
+              }
               None =>
                 return Err(
                   "lsas[" +
@@ -244,6 +246,11 @@ fn lsa_from_json(value : Json, index : Int32) -> Result[@lsa.Lsa, String] {
               "]: attached routers must be strings",
             )
         }
+      }
+      if !members.contains(adv) || attached.length() < 2 {
+        return Err(
+          prefix + ": attached must include the designated router and a peer",
+        )
       }
       Ok({
         header,
@@ -367,4 +374,33 @@ fn router_link_from_json(
     return Err(prefix + ": transit link cost must be positive")
   }
   Ok({ link_id, link_data, kind, metric, tos_blocks: [], })
+}
+
+///|
+fn snapshot_json(text : String) -> Result[Json, String] {
+  Ok(@json.parse(text, reject_duplicate_keys=true, preserve_number_repr=true)) catch {
+    error => Err("invalid fixture JSON: " + error.to_string())
+  }
+}
+
+///|
+/// An SPF vertex for a transit network is indexed by LSID alone (§16.1,
+/// footnote 14). A retired DR's MaxAge record is not a second active vertex.
+fn insert_snapshot(db : @lsdb.Lsdb, lsa : @lsa.Lsa, index : Int32) -> String? {
+  let prefix = "lsas[\{index}]: "
+  if lsa.header.ls_type == Network && @lsdb.lsa_usable(lsa) {
+    for prior in db.entries {
+      if prior.header.ls_type == Network &&
+        @lsdb.lsa_usable(prior) &&
+        prior.header.link_state_id == lsa.header.link_state_id &&
+        prior.header.advertising_router != lsa.header.advertising_router {
+        return Some(prefix + "conflicting active network LSID")
+      }
+    }
+  }
+  if db.insert(lsa) {
+    Some(prefix + "duplicate LSA identity in snapshot")
+  } else {
+    None
+  }
 }
