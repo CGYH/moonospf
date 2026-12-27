@@ -54,11 +54,12 @@ jobs:
       - run: moon test --target ${{ matrix.target }}
       - run: moon test --target ${{ matrix.target }} --release
       - run: moon run examples/hello --target ${{ matrix.target }}
-      - name: Verify withdrawal and acceptance report
+      - name: Check withdrawal against full recomputation
         if: matrix.target == 'native'
-        run: |
-          moon run examples/withdrawal --target native
-          moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
+        run: moon run examples/withdrawal --target native
+      - name: Check acceptance report
+        if: matrix.target == 'native'
+        run: moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
       - name: Check generated interfaces, native CLI and packaged library
         if: runner.os == 'Linux' && matrix.target == 'native'
         run: |
