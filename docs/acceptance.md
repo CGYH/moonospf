@@ -1,5 +1,21 @@
 # moonospf 验收记录
 
+## 0.2.1 · 本地验证
+
+验证工具链为 `moon 0.1.20261218`、`moonc v1.0.0-rc3+59b6157b9` 和 `moonrun 0.1.20261218`。最低版本检查针对编译器，`.moonbit-version` 记录实际复核过的构建工具。CI 在安装和恢复缓存后都检查下限。可按 [README](../README.md) 执行命令。
+
+| 检查 | 验证内容 |
+|---|---|
+| 单元测试 | 同一套 186 项，支持 native、js、wasm 和 wasm-gc。Debug 与 Release 分别运行 |
+| [机器报告](acceptance-report.json) | 68 个唯一案例，66 通过、0 失败、1 不适用、1 超范围。DD 协商和 Opaque LSA 语义单列 |
+| `python tools/verify_cli.py --evidence` | 逐项核对清单、报文校验和、六个示例、回放动作和最终路由。用固定种子 2328 生成 48 张点对点拓扑，各按两种次序与 Floyd–Warshall 对照 |
+| `python tools/verify_inputs.py` | 检查文件、参数和二进制解码，再对 56 种 Type 5 输入组合验证诊断位置、路由和撤销结果 |
+| `python tools/verify_package.py` | 检查本地 ZIP 的文件内容和元数据。在 Git 仓库还核对双向文件清单。单独模块运行四后端 Hello 和 native 撤销示例 |
+
+[默认实验网络](../fixtures/packets/lab.json)独立构造，采用报文索引而非抓包帧号。检查报告只比较实际运行的案例。加密认证的正例预期是 `CryptographicUnverified`，不代表摘要验证成功。单测覆盖率可用 `moon test --enable-coverage` 和 `moon coverage analyze -- --format full_summary` 复核，统计不叠加 Python 或 native 命令行执行。
+
+以下为保留的版本历史。旧工具链、样本和计数只适用于当时源码。复查旧版请使用[对应快照](https://github.com/CGYH/moonospf/tree/d2a20a98c1b662bcc5a530490cb7f3b8a448cc33)，当前输入和示例见[输入说明](fixtures.md)。
+
 ## 0.2.0 · 2026-12-18
 
 本次在 Windows 上使用 `moon 0.1.20261126`、`moonc v1.0.0-rc1+3c0520448`、`moonrun 0.1.20261126`。下表记录本地结果。公开发行版及 GitHub Actions 的运行状态需按对应版本和提交单独核对。
