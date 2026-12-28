@@ -1,7 +1,10 @@
 [
   {
     "case_id": "p1-options-assigned-roundtrip",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 A.2"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.2"
+    },
     "category": "options",
     "kind": "options",
     "raw": 62,
@@ -11,7 +14,10 @@
   },
   {
     "case_id": "p1-options-unassigned-diagnostic",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 A.2"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.2"
+    },
     "category": "options",
     "kind": "options",
     "raw": 255,
@@ -21,7 +27,10 @@
   },
   {
     "case_id": "p1-lsdb-signed-sequence",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 12.1 and 13.1"
+    },
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -41,7 +50,10 @@
   },
   {
     "case_id": "p1-lsdb-checksum-tiebreak",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 12.1 and 13.1"
+    },
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -61,7 +73,10 @@
   },
   {
     "case_id": "p1-lsdb-maxage-wins",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 12.1 and 13.1"
+    },
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -81,7 +96,10 @@
   },
   {
     "case_id": "p1-lsdb-maxagediff-boundary",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 12.1 and 13.1"
+    },
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -101,7 +119,10 @@
   },
   {
     "case_id": "p1-lsdb-maxagediff-newer",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 12.1 and 13.1"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 12.1 and 13.1"
+    },
     "category": "lsdb",
     "kind": "lsdb_recency",
     "instances": [
@@ -121,12 +142,15 @@
   },
   {
     "case_id": "p1-auth-null-rejects-bad-checksum",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 Appendix D"
+    },
     "category": "authentication",
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001273a00000000000000000000ffffff00000a020100000028c0a8aa0800000000"
+      "value": "0201002cc000020b0000000024ba00000000000000000000ffffff0000050250000000140a46000c0a46000b"
     },
     "expected_type": 0,
     "expect": "rejected",
@@ -135,12 +159,15 @@
   },
   {
     "case_id": "p1-auth-simple-password-accepts",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 Appendix D"
+    },
     "category": "authentication",
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001273a00010123456789abcdefffffff00000a020100000028c0a8aa0800000000"
+      "value": "0201002cc000020b0000000025b900010123456789abcdefffffff0000050250000000140a46000c0a46000b"
     },
     "expected_type": 1,
     "password_hex": "0123456789abcdef",
@@ -149,12 +176,15 @@
   },
   {
     "case_id": "p1-auth-md5-rejects-lower-sequence",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 Appendix D"
+    },
     "category": "authentication",
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001000000020000001000000f00ffffff00000a020100000028c0a8aa080000000077777777777777777777777777777777"
+      "value": "02010030c000020c00000000000000020000091000000f00ffffff0000050250000000140a46000c0a46000bc000020b00000000000000000000000000000000"
     },
     "expected_type": 2,
     "previous_sequence": 5000,
@@ -164,12 +194,15 @@
   },
   {
     "case_id": "p1-auth-md5-length-mismatch",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 Appendix D"
+    },
     "category": "authentication",
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001000000020000001000001000ffffff00000a020100000028c0a8aa0800000000"
+      "value": "02010030c000020c00000000000000020000091000001000ffffff0000050250000000140a46000c0a46000bc000020b"
     },
     "expected_type": 2,
     "previous_sequence": 0,
@@ -179,12 +212,15 @@
   },
   {
     "case_id": "p1-auth-md5-fields-accepted-unverified",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 Appendix D"
+    },
     "category": "authentication",
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001000000020000001000001000ffffff00000a020100000028c0a8aa080000000077777777777777777777777777777777"
+      "value": "02010030c000020c00000000000000020000091000001000ffffff0000050250000000140a46000c0a46000bc000020b00000000000000000000000000000000"
     },
     "expected_type": 2,
     "previous_sequence": 0,
@@ -193,12 +229,15 @@
   },
   {
     "case_id": "p1-auth-simple-password-wrong-password",
-    "source": {"kind": "constructed", "rfc": "RFC 2328 Appendix D"},
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 Appendix D"
+    },
     "category": "authentication",
     "kind": "authentication",
     "input": {
       "encoding": "hex",
-      "value": "0201002cc0a8aa0800000001273a00010123456789abcdefffffff00000a020100000028c0a8aa0800000000"
+      "value": "0201002cc000020b0000000025b900010123456789abcdefffffff0000050250000000140a46000c0a46000b"
     },
     "expected_type": 1,
     "password_hex": "ffffffffffffffff",

@@ -133,3 +133,73 @@ test "simple password encoding and decoding round trips exactly" {
   let decoded = decode_packet(pdu, @lsa.DecodeOptions::strict())
   assert_eq(@bytes.to_hex(encode_packet(decoded)), @bytes.to_hex(pdu))
 }
+
+///|
+test "offline auth rejects invalid lengths and width without returning credentials" {
+  for
+    (code, expected) in [(0, NullAuth), (1, SimplePassword), (2, Cryptographic)] {
+    assert_true(AuthType::from_code(code) == expected)
+    assert_eq(expected.code(), code)
+  }
+  let secret = Bytes::make(8, 0x61)
+  let full = encode_packet(hello_packet(1, secret))
+  assert_true(
+    verify_offline_authentication(full, 1, Bytes::make(7, 0), 0)
+    is Rejected("configured simple password is not 64 bits"),
+  )
+  let writer = @bytes.ByteWriter::new()
+  writer.bytes(full)
+  writer.patch_u16(0, 0x0202)
+  assert_true(
+    verify_offline_authentication(writer.to_bytes(), 1, secret, 0)
+    is Rejected("packet checksum mismatch"),
+  )
+  for length in [23, 45] {
+    writer.patch_u16(2, length)
+    let field = try {
+      let _ = verify_offline_authentication(writer.to_bytes(), 1, secret, 0)
+      ""
+    } catch {
+      error => error.field_name()
+    }
+    assert_eq(field, "packet.length")
+  }
+  let code = try {
+    let _ = verify_offline_authentication(Bytes::make(23, 0), 1, secret, 0)
+    ""
+  } catch {
+    error => error.code()
+  }
+  assert_eq(code, "truncated")
+  let field = try {
+    let _ = encode_packet(hello_packet(1, Bytes::make(9, 0)))
+    ""
+  } catch {
+    error => error.field_name()
+  }
+  assert_eq(field, "packet.authentication")
+}
+
+///|
+test "authentication sequence uses all 32 unsigned bits and exact trailer extent" {
+  let fields = @bytes.from_hex("0000ff10ffffffff").unwrap()
+  let parsed = cryptographic_fields(fields)
+  assert_eq(parsed.key_id, 255)
+  assert_eq(parsed.sequence, 0xffffffffL)
+  let empty = Bytes::make(0, 0)
+  let pdu = encode_packet(hello_packet(2, fields))
+  let full = pdu + Bytes::make(16, 0)
+  assert_true(
+    verify_offline_authentication(full, 2, empty, 0xffffffffL)
+    is CryptographicUnverified(_),
+  )
+  assert_true(
+    verify_offline_authentication(
+      full + Bytes::make(1, 0),
+      2,
+      empty,
+      0xffffffffL,
+    )
+    is Rejected("appended digest length does not match Auth Data Len"),
+  )
+}

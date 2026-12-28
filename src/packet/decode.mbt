@@ -48,15 +48,15 @@ pub fn decode_packet(
       "packet.checksum", "must be zero for cryptographic authentication",
     )
   }
-  if options.verify_checksum &&
-    auth_type != 2 &&
-    !@checksum.verify_packet_checksum(
-      match @bytes.from_view(bytes, 0, packet_length) {
-        Some(value) => value
-        None => bytes
-      },
-    ) {
-    raise @bytes.ChecksumMismatch("packet")
+  if options.verify_checksum && auth_type != 2 {
+    let pdu = if bytes.length() == packet_length {
+      bytes
+    } else {
+      bytes[:packet_length].to_owned()
+    }
+    if !@checksum.verify_packet_checksum(pdu) {
+      raise @bytes.ChecksumMismatch("packet")
+    }
   }
   let header : PacketHeader = {
     version,
@@ -68,15 +68,7 @@ pub fn decode_packet(
     auth_type,
     authentication,
   }
-  let body_bytes = match @bytes.from_view(bytes, 24, packet_length) {
-    Some(value) => value
-    None =>
-      raise @bytes.Truncated(
-        "packet.body",
-        packet_length - 24,
-        bytes.length() - 24,
-      )
-  }
+  let body_bytes = reader.bytes("packet.body", packet_length - 24)
   match packet_type {
     Hello => Hello(header, decode_hello(body_bytes))
     DatabaseDescription =>
@@ -89,7 +81,14 @@ pub fn decode_packet(
     LinkStateUpdate =>
       LinkStateUpdate(header, decode_link_state_update(body_bytes, options))
     LinkStateAck =>
-      LinkStateAck(header, decode_link_state_ack(body_bytes, options))
+      LinkStateAck(
+        header,
+        decode_headers(
+          @bytes.ByteReader::new(body_bytes),
+          "ack.lsa_headers",
+          options,
+        ),
+      )
   }
 }
 
@@ -131,15 +130,13 @@ fn decode_database_description(
   let interface_mtu = reader.u16("dd.interface_mtu")
   let packet_options = reader.u8("dd.options")
   let flags = reader.u8("dd.flags")
+  if options.strict_length && (flags & 0xf8) != 0 {
+    raise @bytes.InvalidValue(
+      "dd.flags", "nonzero reserved bits in RFC 2328 flags",
+    )
+  }
   let dd_sequence = reader.u32("dd.sequence")
-  if reader.remaining() % 20 != 0 {
-    raise @bytes.InvalidValue("dd.lsa_headers", "not a multiple of 20")
-  }
-  let headers : Array[@lsa.LsaHeader] = []
-  while reader.remaining() > 0 {
-    headers.push(@lsa.decode_lsa_header(reader))
-  }
-  let _ = options
+  let headers = decode_headers(reader, "dd.lsa_headers", options)
   {
     interface_mtu,
     options: packet_options,
@@ -179,37 +176,21 @@ fn decode_link_state_update(
   let lsa_count = reader.u32("lsu.lsa_count")
   let lsas : Array[@lsa.Lsa] = []
   while reader.remaining() > 0 {
-    let lsa_reader = @bytes.ByteReader::new(reader.data)
-    // Position the LSA reader at the current offset by skipping the consumed
-    // prefix, then slice exactly one LSA using its declared length.
-    lsa_reader.skip("lsu.body", reader.position()) catch {
-      _ =>
-        raise @bytes.Truncated(
-          "lsu.body",
-          reader.position(),
-          reader.data.length(),
-        )
+    if reader.remaining() < 20 {
+      raise @bytes.Truncated("lsu.lsa_header", 20, reader.remaining())
     }
-    if lsa_reader.remaining() < 20 {
-      raise @bytes.Truncated("lsu.lsa_header", 20, lsa_reader.remaining())
-    }
-    let length = (lsa_reader.data.at(lsa_reader.position() + 18).to_int() << 8) |
-      lsa_reader.data.at(lsa_reader.position() + 19).to_int()
-    if length < 20 || length > lsa_reader.remaining() {
+    let length = @bytes.peek_u16(reader.data, reader.position() + 18).unwrap()
+    if length < 20 || length > reader.remaining() {
       raise @bytes.InvalidValue(
         "lsu.lsa_length",
         "declared " +
         length.to_string() +
         " with " +
-        lsa_reader.remaining().to_string() +
+        reader.remaining().to_string() +
         " left",
       )
     }
-    let slice = lsa_reader.bytes("lsu.lsa", length)
-    lsas.push(@lsa.decode_lsa(slice, options))
-    reader.skip("lsu.lsa", length) catch {
-      _ => raise @bytes.Truncated("lsu.lsa", length, reader.remaining())
-    }
+    lsas.push(@lsa.decode_lsa(reader.bytes("lsu.lsa", length), options))
   }
   if lsas.length().to_int64() != lsa_count {
     raise @bytes.InvalidValue(
@@ -224,18 +205,25 @@ fn decode_link_state_update(
 }
 
 ///|
-fn decode_link_state_ack(
-  body : Bytes,
+fn decode_headers(
+  reader : @bytes.ByteReader,
+  field : String,
   options : @lsa.DecodeOptions,
 ) -> Array[@lsa.LsaHeader] raise @bytes.OspfError {
-  let reader = @bytes.ByteReader::new(body)
   if reader.remaining() % 20 != 0 {
-    raise @bytes.InvalidValue("ack.lsa_headers", "not a multiple of 20")
+    raise @bytes.InvalidValue(field, "not a multiple of 20")
   }
   let headers : Array[@lsa.LsaHeader] = []
   while reader.remaining() > 0 {
-    headers.push(@lsa.decode_lsa_header(reader))
+    let header = @lsa.decode_lsa_header(reader)
+    if options.strict_length {
+      @lsa.validate_wire_header(header, embedded=true)
+    } else if options.verify_checksum && header.checksum == 0 {
+      raise @bytes.InvalidValue(
+        "lsa.checksum", "embedded LSA checksum must not be zero",
+      )
+    }
+    headers.push(header)
   }
-  let _ = options
   headers
 }

@@ -1,10 +1,8 @@
 ///|
 fn run_options_case(object : Map[String, Json]) -> CaseStatus {
-  let raw = match object.get("raw") {
-    Some(Number(value, ..)) if value >= 0.0 &&
-      value <= 65535.0 &&
-      value.to_int().to_double() == value => value.to_int()
-    _ => return Fail("options.raw must be an integer")
+  let raw = acceptance_int(object, "raw")
+  if raw < 0 {
+    return Fail("options.raw must be an integer")
   }
   let parsed = @lsa.Options::decode(raw) catch {
     error => return Fail(error.message())
@@ -12,20 +10,16 @@ fn run_options_case(object : Map[String, Json]) -> CaseStatus {
   if parsed.encode() != raw {
     return Fail("Options did not round trip")
   }
-  let expected_origination = match object.get("origination") {
-    Some(Number(value, ..)) if value >= 0.0 &&
-      value <= 65535.0 &&
-      value.to_int().to_double() == value => value.to_int()
-    _ => return Fail("invalid origination")
+  let expected_origination = acceptance_int(object, "origination")
+  if expected_origination < 0 {
+    return Fail("invalid origination")
   }
   if parsed.for_origination().encode() != expected_origination {
     return Fail("origination did not clear unassigned bits")
   }
-  let expected_diagnostics = match object.get("diagnostics") {
-    Some(Number(value, ..)) if value >= 0.0 &&
-      value <= 65535.0 &&
-      value.to_int().to_double() == value => value.to_int()
-    _ => return Fail("invalid diagnostics")
+  let expected_diagnostics = acceptance_int(object, "diagnostics")
+  if expected_diagnostics < 0 {
+    return Fail("invalid diagnostics")
   }
   if parsed.diagnostics().length() != expected_diagnostics {
     Fail("Options diagnostic count differs")
@@ -132,7 +126,8 @@ fn lsa_header_from_acceptance(value : Json) -> @lsa.LsaHeader? {
 ///|
 fn acceptance_int(fields : Map[String, Json], key : String) -> Int32 {
   match fields.get(key) {
-    Some(Number(value, ..)) if value >= 0.0 &&
+    Some(Number(value, repr~)) if @number.exact_integer(repr) &&
+      value >= 0.0 &&
       value <= 65535.0 &&
       value.to_int().to_double() == value => value.to_int()
     _ => -1
@@ -155,33 +150,22 @@ fn parse_acceptance_u32(text : String) -> Int64? {
       return None
     }
   }
-  if result > 0xffffffffL {
-    None
-  } else {
-    Some(result)
-  }
+  Some(result)
 }
 
 ///|
 fn run_authentication_case(object : Map[String, Json]) -> CaseStatus {
-  let input = match object.get("input") {
-    Some(Object(fields)) => fields
-    _ => return Fail("authentication.input must be an object")
-  }
-  let hex = match input.get("value") {
-    Some(String(value)) => value
-    _ => return Fail("authentication input must be hex")
-  }
-  let pdu = match @bytes.from_hex(hex) {
-    Some(value) => value
-    None => return Fail("authentication input is not hex")
+  let pdu = match packet_input(object) {
+    Ok(value) => value
+    Err(message) => return Fail(message)
   }
   let expected_type = acceptance_int(object, "expected_type")
   if expected_type < 0 || expected_type > 2 {
     return Fail("invalid expected_type")
   }
   let previous = match object.get("previous_sequence") {
-    Some(Number(value, ..)) if value >= 0.0 &&
+    Some(Number(value, repr~)) if @number.exact_integer(repr) &&
+      value >= 0.0 &&
       value <= 4294967295.0 &&
       value.to_int64().to_double() == value => value.to_int64()
     None => 0L
@@ -193,7 +177,8 @@ fn run_authentication_case(object : Map[String, Json]) -> CaseStatus {
         Some(bytes) => bytes
         None => return Fail("password_hex is not hex")
       }
-    _ => Bytes::make(0, b'\x00')
+    None => Bytes::make(0, b'\x00')
+    Some(_) => return Fail("password_hex must be a string")
   }
   let verdict = @packet.verify_offline_authentication(
     pdu, expected_type, password, previous,

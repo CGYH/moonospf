@@ -1,9 +1,11 @@
 ///|
 /// Options controlling decode strictness.
 pub(all) struct DecodeOptions {
-  /// Require the declared packet/LSA length to equal the supplied byte count.
+  /// Require the exact declared length and RFC 2328 wire structure.
+  /// Lenient diagnostic decoding can ignore trailing bytes, unmodeled flag
+  /// bits and inconsistent router membership. Re-encoding can then be lossy.
   strict_length : Bool
-  /// Recompute the Fletcher checksum; a mismatch is an error in strict mode.
+  /// Verify packet and complete LSA checksums over their declared lengths.
   verify_checksum : Bool
 }
 
@@ -38,7 +40,6 @@ pub fn decode_lsa_header(
       "lsa.sequence", "0x80000000 is reserved (RFC 2328 12.1.6)",
     )
   }
-  let _ = Options::decode(options)
   if length < 20 {
     raise @bytes.InvalidValue(
       "lsa.length",
@@ -79,23 +80,19 @@ pub fn decode_lsa(
       bytes.length().to_string(),
     )
   }
-  if options.verify_checksum {
-    let slice = if header.length == bytes.length() {
-      bytes
-    } else {
-      @bytes.from_view(bytes, 0, header.length).unwrap()
-    }
-    let ok = @checksum.verify_lsa_checksum(slice) catch { _ => false }
-    if !ok {
-      raise @bytes.ChecksumMismatch("lsa")
-    }
+  // The checksum helper already uses the declared length. Continue from
+  // the existing reader so trailing data never enters the body decoder.
+  if options.verify_checksum && !@checksum.verify_lsa_checksum(bytes) {
+    raise @bytes.ChecksumMismatch("lsa")
   }
-  let body_reader = @bytes.ByteReader::new(bytes)
-  body_reader.skip("lsa.header", 20) catch {
-    _ => raise @bytes.Truncated("lsa.header", 20, bytes.length())
+  if options.strict_length {
+    validate_wire_header(header, embedded=false)
   }
-  let body_bytes = body_reader.bytes("lsa.body", header.length - 20)
-  let body = decode_lsa_body(header, body_bytes)
+  let body_bytes = reader.bytes("lsa.body", header.length - 20)
+  let body = decode_lsa_body(header, body_bytes, options.strict_length)
+  if options.strict_length && body is Network(network) {
+    check_network_members(network.attached_routers, header.advertising_router)
+  }
   { header, body, }
 }
 
@@ -103,9 +100,10 @@ pub fn decode_lsa(
 fn decode_lsa_body(
   header : LsaHeader,
   body : Bytes,
+  strict : Bool,
 ) -> LsaBody raise @bytes.OspfError {
   match header.ls_type {
-    Router => decode_router_body(body)
+    Router => decode_router_body(body, strict)
     Network => decode_network_body(body)
     SummaryIp => decode_summary_body(body, false)
     SummaryAsbr => decode_summary_body(body, true)
@@ -115,10 +113,21 @@ fn decode_lsa_body(
 }
 
 ///|
-fn decode_router_body(body : Bytes) -> LsaBody raise @bytes.OspfError {
+fn decode_router_body(
+  body : Bytes,
+  strict : Bool,
+) -> LsaBody raise @bytes.OspfError {
   let reader = @bytes.ByteReader::new(body)
   let flags = reader.u8("router.flags")
-  let _zero = reader.u8("router.zero")
+  let reserved = reader.u8("router.zero")
+  if strict && (flags & 0xf8) != 0 {
+    raise @bytes.InvalidValue(
+      "router.flags", "nonzero reserved bits in RFC 2328 flags",
+    )
+  }
+  if strict && reserved != 0 {
+    raise @bytes.InvalidValue("router.zero", "reserved octet must be zero")
+  }
   let count = reader.u16("router.num_links")
   let links : Array[RouterLink] = []
   for _ in 0..<count {
@@ -134,6 +143,9 @@ fn decode_router_body(body : Bytes) -> LsaBody raise @bytes.OspfError {
           "router.link_type",
           "must be 1..4, got " + kind_code.to_string(),
         )
+    }
+    if strict {
+      check_link_cost(kind, metric)
     }
     let tos_blocks : Array[Bytes] = []
     for _ in 0..<num_tos {
@@ -240,25 +252,10 @@ pub fn encode_lsa(lsa : Lsa) -> Bytes {
   writer.u16(0) // checksum placeholder
   writer.u16(20 + body.length())
   writer.bytes(body)
+  // The checksum placeholder is already zero. Skip the two age bytes.
   let bytes = writer.to_bytes()
-  let checksum = compute_lsa_checksum_partial(bytes)
-  let patched = @bytes.ByteWriter::new()
-  patched.bytes(bytes)
-  patched.patch_u16(16, checksum)
-  patched.to_bytes()
-}
-
-///|
-fn compute_lsa_checksum_partial(bytes : Bytes) -> Int32 {
-  let body : Array[Byte] = []
-  for index in 2..<bytes.length() {
-    if index == 16 || index == 17 {
-      body.push(b'\x00')
-    } else {
-      body.push(bytes.at(index))
-    }
-  }
-  @checksum.fletcher_checksum(Bytes::from_array(body))
+  writer.patch_u16(16, @checksum.fletcher_checksum(bytes[2:].to_owned()))
+  writer.to_bytes()
 }
 
 ///|

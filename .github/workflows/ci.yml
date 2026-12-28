@@ -4,53 +4,73 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   gates:
+    name: ${{ matrix.os }} / ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         target: [native, js, wasm, wasm-gc]
-    runs-on: ubuntu-latest
+        include:
+          - os: windows-latest
+            target: native
+          - os: macos-latest
+            target: native
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Cache MoonBit toolchain
+      - name: Cache Unix toolchain only
+        if: runner.os != 'Windows'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.moon
-          key: moonbit-${{ runner.os }}-${{ hashFiles('.moonbit-version') }}
-      - name: Install toolchain and enforce compiler floor
+          path: |
+            ~/.moon/bin
+            ~/.moon/lib
+            ~/.moon/include
+            ~/.moon/share
+          key: moon-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.moonbit-version', '.moonc-minimum', '.github/scripts/*') }}
+      - name: Install Unix toolchain and check compiler
+        if: runner.os != 'Windows'
         run: bash .github/scripts/install-toolchain.sh
-      # A fresh ~/.moon has no registry index, so dependency resolution fails
-      # before any build starts. The cache step cannot be relied on: on a miss
-      # the index is empty, so `moon update` must run before any build.
-      - name: Update registry index
-        run: moon update
-      - name: Build
-        run: moon build --target ${{ matrix.target }}
-      - name: Check (deny warnings)
-        run: moon check --target ${{ matrix.target }} --deny-warn
-      - name: Format check
-        run: moon fmt --check
-      - name: Tests
-        run: moon test --target ${{ matrix.target }}
-      - name: Run library example
-        run: moon run examples/hello --target ${{ matrix.target }}
-      - name: Acceptance (native only)
+      - name: Install Windows toolchain
+        if: runner.os == 'Windows'
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Check Windows compiler
+        if: runner.os == 'Windows'
+        run: python .github/scripts/check_toolchain.py
+      - run: moon update
+      - run: moon fmt --check
+      - run: moon check --target ${{ matrix.target }} --deny-warn
+      - run: moon build --target ${{ matrix.target }}
+      - run: moon test --target ${{ matrix.target }}
+      - run: moon test --target ${{ matrix.target }} --release
+      - run: moon run examples/hello --target ${{ matrix.target }}
+      - name: Check withdrawal against full recomputation
         if: matrix.target == 'native'
+        run: moon run examples/withdrawal --target native
+      - name: Check acceptance report
+        if: matrix.target == 'native'
+        run: moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
+      - name: Check generated interfaces, native CLI and packaged library
+        if: runner.os == 'Linux' && matrix.target == 'native'
         run: |
-          moon run cmd/moonospf --target native -- decode-hex 0201002cc0a8aa0800000001273b00000000000000000000ffffff00000a020100000028c0a8aa0800000000
-          moon run cmd/moonospf --target native -- spf fixtures/spf/four-node.json
-          moon run cmd/moonospf --target native -- multarea fixtures/multarea/interarea-ecmp.json
-          moon run cmd/moonospf --target native -- acceptance --check docs/acceptance-report.json
-          moon run cmd/moonospf --target native -- multarea fixtures/multarea/external-forwarding.json
-          moon run cmd/moonospf --target native -- replay 192.168.170.8 fixtures/packets/ospf-cap.json
+          moon info --target all
+          git diff --exit-code -- '*.mbti'
+          test -z "$(git ls-files --others --exclude-standard -- '*.mbti')"
           python3 tools/verify_cli.py --evidence
-      - name: Test packaged library in an independent workspace
-        if: matrix.target == 'native'
-        run: python3 tools/verify_package.py
+          python3 tools/verify_inputs.py
+          python3 tools/verify_package.py
+      - name: Measure default-target unit coverage
+        if: matrix.target == 'wasm'
+        run: |
+          moon test --enable-coverage
+          moon coverage analyze -- --format full_summary

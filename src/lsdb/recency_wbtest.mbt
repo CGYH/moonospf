@@ -174,3 +174,95 @@ test "invalid LSA sequence numbers have no successor" {
   assert_eq(next_sequence(0x100000000L), None)
   assert_eq(next_sequence(0xffffffffL), Some(0L))
 }
+
+///|
+test "database equality uses the numeric wire identity even for public enum aliases" {
+  let db = Lsdb::new()
+  let first = lsa_at(INITIAL_SEQUENCE, 1, 10, 0xffffff00L)
+  let noncanonical = {
+    ..first,
+    header: {
+      ..first.header,
+      ls_type: @lsa.LsaType::Other(2),
+      sequence: INITIAL_SEQUENCE + 1,
+    },
+  }
+  assert_true(db.install(first) is InstalledNew)
+  assert_true(db.install(noncanonical) is ReplacedNewer)
+  assert_eq(db.length(), 1)
+  assert_eq(
+    db
+    .lookup(2, first.header.link_state_id, first.header.advertising_router)
+    .unwrap().header.sequence,
+    INITIAL_SEQUENCE + 1,
+  )
+}
+
+///|
+test "withdrawal wins ties but a higher sequence restores reachability in every order" {
+  let a = lsa_at(0xffffffffL, 65535, 0, 0xffffff00L)
+  let flush = lsa_at(0xffffffffL, 65535, MAX_AGE, 0xffffff00L)
+  let b = lsa_at(0, 1, 0, 0xffffff00L)
+  let db = Lsdb::new()
+  assert_true(db.install(a) is InstalledNew)
+  assert_true(db.install(flush) is ReplacedNewer)
+  assert_true(
+    db.lookup_usable(2, a.header.link_state_id, a.header.advertising_router)
+    is None,
+  )
+  assert_true(db.install(a) is RejectedOlder)
+  assert_true(db.install(flush) is IgnoredSame)
+  for
+    group in [
+      [flush, a, b],
+      [a, flush, b],
+      [b, a, flush],
+      [flush, b, a],
+      [a, b, flush],
+      [b, flush, a],
+    ] {
+    let fresh = Lsdb::new()
+    for lsa in group {
+      let _ = fresh.install(lsa)
+    }
+    let current = fresh
+      .lookup_usable(2, a.header.link_state_id, a.header.advertising_router)
+      .unwrap()
+    assert_eq(current.header.sequence, 0L)
+    assert_eq(fresh.length(), 1)
+  }
+}
+
+///|
+test "identity, content and age boundaries are independent" {
+  let original = lsa_at(1, 1, 0, 0L)
+  let h = original.header
+  for
+    other in [
+      { ..h, link_state_id: 1L, },
+      { ..h, advertising_router: 1L, },
+      { ..h, ls_type: @lsa.LsaType::AsExternal, },
+    ] {
+    assert_true(compare_recency(other, h) is DifferentIdentity)
+  }
+  assert_true(
+    routing_content_changed(original, {
+      ..original,
+      header: { ..h, options: 0, },
+    }),
+  )
+  assert_true(
+    routing_content_changed(original, {
+      ..original,
+      header: { ..h, length: 28, },
+    }),
+  )
+  assert_eq(age_lsa(1, 0x7fffffff), MAX_AGE)
+  let field = try {
+    let _ = age_lsa(0, -1)
+    ""
+  } catch {
+    error => error.field_name()
+  }
+  assert_eq(field, "lsa.ls_age")
+}

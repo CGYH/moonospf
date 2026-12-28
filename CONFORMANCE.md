@@ -7,7 +7,7 @@
 | 能力 | RFC 2328 章节 | 说明 |
 |---|---|---|
 | 公共包头编解码 | §A.3.1 | 24 字节头，校验和范围正确（排除 64 位认证字段） |
-| Hello / DD / LSR / LSU / LSAck 编解码 | §A.3.2–§A.3.6 | 五类报文字段级，decode→encode 逐字节往返 |
+| Hello / DD / LSR / LSU / LSAck 编解码 | §A.3.2–§A.3.6 | 五类报文字段级，严格模式支持范围内逐字节往返 |
 | LSA 头与 Type 1–5 体编解码 | §A.4.1–§A.4.5 | Router/Network/Summary(3,4)/AS-external(5)，未知类型保留原始正文，回放拒绝安装 |
 | Options 语义 | §A.2 | 已分配位解析/往返；Hello E-bit 不匹配拒绝；未分配位诊断 |
 | 校验和 | §A.3.1、§12.1.7 | Internet checksum 与 Fletcher。LSA 校验和不能为 0 |
@@ -25,19 +25,19 @@
 | ECMP | §16.8 | 完整 (next hop, adv router, area) 路径元组，确定性排序去重 |
 | Null / Simple password 离线检查 | §D.1、§D.2 | AuType 匹配 + 校验和 + 64 位口令比对 |
 
-## 二、Partial（如实标注，不计为通过）
+## 二、部分支持
 
 | 能力 | 章节 | 已实现部分 | 缺失部分 |
 |---|---|---|---|
-| Cryptographic 认证 | §D.3–§D.5 | Key ID/Auth Data Len/序号解析、保留位为 0、校验和为 0、重放窗口、尾部摘要长度一致 | **MD5 摘要本身未实现**；字段合法的包判定为 `CryptographicUnverified`，不冒称通过 |
+| Cryptographic 认证 | §D.3–§D.5 | Key ID/Auth Data Len/序号解析、保留位为 0、校验和为 0、重放窗口、尾部摘要长度一致 | **MD5 摘要本身未实现**；字段合法的包判定为 `CryptographicUnverified`，未验证摘要 |
 
-## 三、明确不包含（Not included，能力边界，非计划延期项）
+## 三、范围外的行为
 
 | 能力 | 章节 | 边界说明 |
 |---|---|---|
 | 邻居/接口状态机、DD 主从协商 | §8–§10 | 无 Down/Attempt/Init/2-Way/ExStart/Exchange/Loading/Full 状态机、无 DR/BDR 选举 |
 | Flooding / 重传 / 真实数据库同步过程 | §13（过程部分） | 仅实现数据库侧前置（§13.1/§13.2），无泛洪、无重传列表、无 Ack 时序 |
-| LSA 生成/刷新/MaxAge 撤销 | §12.4、§14 | 无 LSA 起源与老化撤销逻辑 |
+| 在线 LSA 起源与刷新 | §12.4、§14 | 接收并处理过期实例，不实现在线起源、定时刷新或泛洪撤销 |
 | 虚链路完整行为 | §15 | §16.3 仅做摘要路径改善，不建立虚链路邻接 |
 | NBMA / Point-to-MultiPoint 完整协议行为 | §9.5、附录 C | 链路类型 1–4 可编解码，协议运行态不覆盖 |
 | MD5 摘要密码学校验 | 附录 D | 见 §二 Partial |

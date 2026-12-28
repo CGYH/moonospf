@@ -152,14 +152,14 @@ test "one-way link is dropped because the peer never points back" {
 ///|
 test "broadcast network connects three routers at zero transit cost" {
   let db = @lsdb.Lsdb::new()
-  let net = 0xC0A8AA08L // 192.168.170.8, the DR interface
+  let net = 0xC000020BL // 192.0.2.11, the DR interface
   router_lsa(
     0x01010101,
     {
       v_bit: false,
       e_bit: false,
       b_bit: false,
-      links: [link(@lsa.RouterLinkKind::TransitNetwork, net, 0xC0A8AA08L, 10)],
+      links: [link(@lsa.RouterLinkKind::TransitNetwork, net, 0xC000020BL, 10)],
     },
     db,
   )
@@ -169,7 +169,7 @@ test "broadcast network connects three routers at zero transit cost" {
       v_bit: false,
       e_bit: true,
       b_bit: false,
-      links: [link(@lsa.RouterLinkKind::TransitNetwork, net, 0xC0A8AA03L, 10)],
+      links: [link(@lsa.RouterLinkKind::TransitNetwork, net, 0xC0000216L, 10)],
     },
     db,
   )
@@ -179,7 +179,7 @@ test "broadcast network connects three routers at zero transit cost" {
       v_bit: false,
       e_bit: true,
       b_bit: false,
-      links: [link(@lsa.RouterLinkKind::TransitNetwork, net, 0xC0A8AA02L, 10)],
+      links: [link(@lsa.RouterLinkKind::TransitNetwork, net, 0xC0000221L, 10)],
     },
     db,
   )
@@ -199,7 +199,16 @@ test "broadcast network connects three routers at zero transit cost" {
   for route in result.routes {
     assert_eq(route.cost, 10)
     if route.destination_kind == RouteNetwork {
-      assert_eq(@bytes.dotted_quad(route.destination_id), "192.168.170.0")
+      assert_eq(@bytes.dotted_quad(route.destination_id), "192.0.2.0")
+      assert_eq(route.next_hops[0].next_router, 0L)
+    } else {
+      let expected = if route.destination_id == 0x02020202L {
+        lid("192.0.2.22")
+      } else {
+        lid("192.0.2.33")
+      }
+      assert_eq(route.next_hops[0].interface, lid("192.0.2.11"))
+      assert_eq(route.next_hops[0].next_router, expected)
     }
   }
 }

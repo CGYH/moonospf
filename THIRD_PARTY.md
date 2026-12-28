@@ -24,18 +24,15 @@ RFC 1584（MOSPF）。外部路径的 RFC1583Compatibility 开关按 RFC 2328 §
 说明：FRR 是 GPL 系项目。本项目只在阅读层面参考其字段处理顺序，**没有**复制、
 翻译或改写其代码；本项目的 MoonBit 实现独立编写，许可证为 Apache-2.0。
 
-## 3. 测试输入数据（不是代码依赖）
+## 3. 自建报文和可选抓包
 
-| 数据 | 来源 | 许可/状态 | 用途 |
-|---|---|---|---|
-| Wireshark SampleCaptures `ospf.cap` | https://wiki.wireshark.org/SampleCaptures | 抓包文件本身无统一开源许可；**未随本仓库分发** | 31 个 OSPF PDU，覆盖五类报文与 Type 1/2/5 LSA 的提取来源 |
-| Wireshark SampleCaptures `ospf-md5.cap` | 同上 | 同上 | 2 个 AuType=2 Hello 的提取来源 |
+本版本的默认输入按 RFC 字段和自建拓扑设计。[生成器](tools/generate_packets.py)构造五类报文、Type 1–5 LSA、认证字段和边界负例，独立计算校验和。回放包含广播网和点对点链路、两条覆盖同一转发地址的摘要、新旧替换、重复和撤销。默认测试、CI 和包均不需要下载真实抓包。
 
-Wireshark SampleCaptures 页面未对抓包文件授予统一的再分发许可，因此
-原始抓包文件**不在本仓库中**。`fixtures/packets/*.json` 内的字节向量是
-从上述抓包中提取单个 PDU 后的派生测试数据，`source` 字段逐条记录来源
-文件、包序号与获取日期，仅用于离线回归测试；下游如需原始抓包应自行从
-上游页面获取，再分发前自行确认其版权状态。
+早期版本使用过 [Wireshark SampleCaptures](https://wiki.wireshark.org/SampleCaptures) 中的 `ospf.cap` 和 `ospf-md5.cap`，分别提取 31 和 2 个 PDU。当前源码及发行包不包含这两个附件或这些派生向量。历史提交与旧发行包的内容保持原状。
+
+- [Wireshark 软件](https://www.wireshark.org/faq.html)采用 GNU GPL。软件本身没有链接或嵌入本项目。
+- [Wiki 许可](https://wiki.wireshark.org/License)说明原创内容适用 GNU GPL。样本列表介绍了两个附件的用途，未找到能明确覆盖附件及其中报文字节在此项目中再分发的授权依据。
+- 需要复验者可以自行取得文件，按[本地提取步骤](docs/fixtures.md)操作。使用者应自行确认使用和再分发权限，并保护原始口令和网络信息。
 
 以下散列标识本次复核的原始样本，可用于识别上游文件是否变化。它们不构成再分发许可。
 
@@ -48,7 +45,7 @@ Wireshark SampleCaptures 页面未对抓包文件授予统一的再分发许可�
 
 仅依赖随工具链提供的 [moonbitlang/core](https://github.com/moonbitlang/core)，
 [Apache-2.0](https://github.com/moonbitlang/core/blob/main/LICENSE)，
-本地核对版本为 `1.0.0-rc1+3c0520448`。该标准库的许可附录署名为
+本地核对版本为 `1.0.0-rc3+59b6157b9`。该标准库的许可附录署名为
 Copyright 2025 International Digital Economy Academy。仓库没有复制其实现源码。
 `moon info` 生成各包的接口清单，`tools/` 中的开发辅助脚本仅使用 Python 标准库。
 

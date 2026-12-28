@@ -1,7 +1,7 @@
 // moonospf: pure MoonBit OSPFv2 offline packet/LSA codecs, capture replay and multi-area route computation.
 name = "CGYH/moonospf"
 
-version = "0.2.0"
+version = "0.2.1"
 
 readme = "README.md"
 

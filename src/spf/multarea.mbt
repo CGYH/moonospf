@@ -111,7 +111,10 @@ fn install_internal(
     }
     if candidate.cost < old.cost {
       routes[i] = candidate
-    } else if candidate.cost == old.cost {
+    } else if candidate.cost == old.cost && candidate.area_id == old.area_id {
+      // Sections 11 and 16.8 keep one associated area per internal network.
+      // On equal cost, retain the first area in numeric order. Transit paths
+      // are merged separately by improve_backbone without changing that area.
       routes[i] = {
         ..old,
         equal_paths: merge_route_paths(old.equal_paths, candidate.equal_paths),
@@ -142,43 +145,34 @@ fn ordered_areas(
 /// Deterministic routing-table order: routers before networks, destination ID,
 /// mask (most specific first), associated area, path type, advertising router.
 fn ordered_routes(routes : Array[ParsedRoute]) -> Array[ParsedRoute] {
-  let copy : Array[ParsedRoute] = []
-  for route in routes {
-    copy.push(route)
-  }
-  for i in 1..<copy.length() {
-    let mut j = i
-    while j > 0 && before(copy[j], copy[j - 1]) {
-      let temp = copy[j - 1]
-      copy.set(j - 1, copy[j])
-      copy.set(j, temp)
-      j = j - 1
+  let copy = routes.copy()
+  copy.sort_by(fn(left, right) {
+    if left.destination_kind != right.destination_kind {
+      if left.destination_kind == RouteRouter {
+        -1
+      } else {
+        1
+      }
+    } else if left.destination_id != right.destination_id {
+      left.destination_id.compare(right.destination_id)
+    } else if left.mask != right.mask {
+      right.mask.compare(left.mask)
+    } else if left.area_id != right.area_id {
+      left.area_id.compare(right.area_id)
+    } else if left.path_type != right.path_type {
+      left.path_type.name().compare(right.path_type.name())
+    } else {
+      left.advertising_router.compare(right.advertising_router)
     }
-  }
+  })
   copy
-}
-
-///|
-fn before(left : ParsedRoute, right : ParsedRoute) -> Bool {
-  if left.destination_kind != right.destination_kind {
-    left.destination_kind == RouteRouter
-  } else if left.destination_id != right.destination_id {
-    left.destination_id < right.destination_id
-  } else if left.mask != right.mask {
-    left.mask > right.mask
-  } else if left.area_id != right.area_id {
-    left.area_id < right.area_id
-  } else if left.path_type.name() != right.path_type.name() {
-    left.path_type.name() < right.path_type.name()
-  } else {
-    left.advertising_router < right.advertising_router
-  }
 }
 
 ///|
 fn usable(lsa : @lsa.Lsa, root : Int64, cost : Int32) -> Bool {
   lsa.header.ls_age < @lsdb.MAX_AGE &&
   lsa.header.advertising_router != root &&
+  cost >= 0 &&
   cost < LS_INFINITY
 }
 
@@ -196,7 +190,8 @@ fn is_active_range(area : AreaInput, destination : Int64, mask : Int64) -> Bool 
 fn summary_fields(lsa : @lsa.Lsa) -> (RouteKind, Int64, Int64, Int32)? {
   match lsa.body {
     @lsa.LsaBody::Summary(body) =>
-      if lsa.header.ls_type == @lsa.LsaType::SummaryIp {
+      if lsa.header.ls_type == @lsa.LsaType::SummaryIp &&
+        valid_network_mask(body.network_mask) {
         Some(
           (
             RouteNetwork,
@@ -205,7 +200,8 @@ fn summary_fields(lsa : @lsa.Lsa) -> (RouteKind, Int64, Int64, Int32)? {
             body.metric,
           ),
         )
-      } else if lsa.header.ls_type == @lsa.LsaType::SummaryAsbr {
+      } else if lsa.header.ls_type == @lsa.LsaType::SummaryAsbr &&
+        body.network_mask == 0 {
         Some((RouteRouter, lsa.header.link_state_id, 0, body.metric))
       } else {
         None
@@ -273,6 +269,10 @@ fn install_summaries(
           Some(value) => value
           None => continue
         }
+        let cost = match path_cost(br.cost, metric) {
+          Some(value) => value
+          None => continue
+        }
         let paths = br.equal_paths.map(fn(path) {
           { ..path, advertising_router: adv, }
         })
@@ -281,7 +281,7 @@ fn install_summaries(
           destination_id: destination,
           mask,
           path_type: InterArea,
-          cost: br.cost + metric,
+          cost,
           type2_cost: 0,
           area_id: area.area_id,
           advertising_router: adv,
@@ -461,6 +461,7 @@ fn install_externals(table : RouteTable, only : (Int64, Int64)?) -> Unit {
     }
     table.external_examined = table.external_examined + 1
     if !usable(lsa, table.root, body.metric) ||
+      !valid_network_mask(body.network_mask) ||
       table.lookup(RouteNetwork, destination, body.network_mask) is Some(_) {
       continue
     }
@@ -503,14 +504,34 @@ fn external_candidate(
       None => return None
     }
   } else {
-    match lookup_longest(table.routes, body.forwarding_address) {
+    match lookup_longest(table, body.forwarding_address) {
       Some(value) => value
       None => return None
     }
   }
-  if forward.path_type != IntraArea && forward.path_type != InterArea {
-    return None
+  let cost = if body.e_bit {
+    forward.cost
+  } else {
+    match path_cost(forward.cost, body.metric) {
+      Some(value) => value
+      None => return None
+    }
   }
+  // Two internal advertisers may share a first hop. After projecting both
+  // onto this ASBR their (hop, advertiser, area) tuples can be identical.
+  let paths = forward.equal_paths.map(fn(path) {
+    let hop = if body.forwarding_address != 0 &&
+      directly_attached(table, forward, path) {
+      { ..path.next_hop, next_router: body.forwarding_address, }
+    } else {
+      path.next_hop
+    }
+    {
+      ..path,
+      next_hop: hop,
+      advertising_router: lsa.header.advertising_router,
+    }
+  })
   let candidate : ParsedRoute = {
     destination_kind: RouteNetwork,
     destination_id: destination,
@@ -520,11 +541,7 @@ fn external_candidate(
     } else {
       Type1External
     },
-    cost: if body.e_bit {
-      forward.cost
-    } else {
-      forward.cost + body.metric
-    },
+    cost,
     type2_cost: if body.e_bit {
       body.metric
     } else {
@@ -532,13 +549,7 @@ fn external_candidate(
     },
     area_id: forward.area_id,
     advertising_router: lsa.header.advertising_router,
-    equal_paths: forward.equal_paths.map(fn(path) {
-      {
-        next_hop: path.next_hop,
-        advertising_router: lsa.header.advertising_router,
-        area_id: path.area_id,
-      }
-    }),
+    equal_paths: merge_route_paths([], paths),
     lsa_origin: lsa.header.key(),
   }
   Some({
@@ -552,9 +563,59 @@ fn external_candidate(
 }
 
 ///|
-fn lookup_longest(routes : Array[ParsedRoute], address : Int64) -> ParsedRoute? {
+/// A zero next-router field alone is inconclusive: routes inherited over
+/// point-to-point links have it too. Check for a local stub or a direct
+/// edge to this exact broadcast network before substituting the FA.
+fn directly_attached(
+  table : RouteTable,
+  forward : ParsedRoute,
+  path : RoutePath,
+) -> Bool {
+  if forward.path_type != IntraArea || path.next_hop.next_router != 0 {
+    return false
+  }
+  for area in table.areas {
+    if area.area_id != path.area_id {
+      continue
+    }
+    guard area.db.lookup_usable(1, table.root, table.root) is Some(root) &&
+      root.body is @lsa.LsaBody::Router(router) else {
+      return false
+    }
+    for link in router.links {
+      if link.metric != forward.cost ||
+        (link.link_id & forward.mask) != forward.destination_id {
+        continue
+      }
+      if link.kind == StubNetwork &&
+        link.link_data == forward.mask &&
+        path.advertising_router == table.root {
+        return true
+      }
+      if link.kind == TransitNetwork &&
+        area.db.lookup_usable(2, link.link_id, path.advertising_router)
+        is Some(lsa) &&
+        lsa.body is @lsa.LsaBody::Network(network) &&
+        network.network_mask == forward.mask &&
+        network.attached_routers.contains(table.root) {
+        let address = if link.link_data == 0 {
+          (table.interface_of)(table.root, link.link_id)
+        } else {
+          link.link_data
+        }
+        if address == path.next_hop.interface {
+          return true
+        }
+      }
+    }
+  }
+  false
+}
+
+///|
+fn lookup_longest(table : RouteTable, address : Int64) -> ParsedRoute? {
   let mut best : ParsedRoute? = None
-  for route in routes {
+  for route in table.routes {
     if route.destination_kind == RouteNetwork &&
       route.destination_id == (address & route.mask) &&
       (route.path_type == IntraArea || route.path_type == InterArea) {
@@ -565,6 +626,19 @@ fn lookup_longest(routes : Array[ParsedRoute], address : Int64) -> ParsedRoute? 
             (route.mask == old.mask && route.cost < old.cost) {
             best = Some(route)
           }
+      }
+    }
+  }
+  // Section 11.1: an active aggregate is a discard entry. An uncovered
+  // address in it cannot fall through to a less specific route or default.
+  if best is Some(route) {
+    for area in table.areas {
+      for range in area.ranges {
+        if range.active &&
+          range.mask > route.mask &&
+          (address & range.mask) == range.prefix {
+          return None
+        }
       }
     }
   }
@@ -664,7 +738,7 @@ pub fn RouteTable::incremental_summary(
   }
   // Undo even intra-area transit improvements, starting with the original
   // area trees. Preserve unrelated destinations and all their paths.
-  let old = self.lookup(kind, destination, mask)
+  let old = backbone_cost(self.routes, kind, destination, mask)
   let retained : Array[ParsedRoute] = []
   for route in self.routes {
     if !same_key_values(route, kind, destination, mask) {
@@ -681,8 +755,10 @@ pub fn RouteTable::incremental_summary(
   let after = self.lookup(kind, destination, mask)
   if transit &&
     old is Some(previous) &&
-    previous.area_id == 0 &&
-    (after is None || (after is Some(now) && now.cost > previous.cost)) {
+    (match backbone_cost(self.routes, kind, destination, mask) {
+      Some(now) => now > previous
+      None => true
+    }) {
     // Section 16.5 case 2 mandates a full rerun for a cost increase.
     let full = RouteTable::compute(
       self.areas,
@@ -708,6 +784,26 @@ pub fn RouteTable::incremental_summary(
     self.incremental_action = "summary_destination_only"
   }
   self.routes = ordered_routes(self.routes)
+}
+
+///|
+/// Section 16.5 case 2 compares the affected backbone entry, never an
+/// external route or a different area's route for the same ASBR. During
+/// partial updates the rebuilt entries need not yet be in output order.
+fn backbone_cost(
+  routes : Array[ParsedRoute],
+  kind : RouteKind,
+  destination : Int64,
+  mask : Int64,
+) -> Int32? {
+  for route in routes {
+    if route.area_id == 0 &&
+      (route.path_type == IntraArea || route.path_type == InterArea) &&
+      same_key_values(route, kind, destination, mask) {
+      return Some(route.cost)
+    }
+  }
+  None
 }
 
 ///|

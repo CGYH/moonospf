@@ -6,10 +6,7 @@
 pub fn parse_multarea_fixture(
   text : String,
 ) -> Result[(Array[@spf.AreaInput], Int64, Bool), String] {
-  let json = Ok(@json.parse(text)) catch {
-    _ => Err("multi-area fixture is not valid JSON")
-  }
-  let value = match json {
+  let value = match snapshot_json(text) {
     Ok(value) => value
     Err(message) => return Err(message)
   }
@@ -50,6 +47,9 @@ pub fn parse_multarea_fixture(
       Err(message) => return Err(message)
     }
   }
+  if external_conflict(areas) is Some(message) {
+    return Err(message)
+  }
   Ok((areas, root, compatible))
 }
 
@@ -78,11 +78,11 @@ fn multarea_area_from_json(
         if lsa.header.ls_type == AsExternal {
           return Err(prefix + ": put Type 5 in externals")
         }
-        if db.insert(lsa) {
-          return Err(prefix + ": duplicate LSA identity in snapshot")
+        if insert_snapshot(db, lsa, lsa_index) is Some(message) {
+          return Err(prefix + "." + message)
         }
       }
-      Err(message) => return Err(prefix + ".lsas: " + message)
+      Err(message) => return Err(prefix + "." + message)
     }
   }
   let external_values = match required_array(object, "externals") {
@@ -104,7 +104,10 @@ fn multarea_area_from_json(
             "] must have type 'as_external'",
           )
         }
-      Err(message) => return Err(prefix + ".externals: " + message)
+      Err(message) =>
+        return Err(
+          prefix + "." + message.replace(old="lsas[", new="externals["),
+        )
     }
   }
   let range_values = match required_array(object, "ranges") {
@@ -114,8 +117,13 @@ fn multarea_area_from_json(
   let ranges : Array[@spf.AreaRange] = []
   for range_index in 0..<range_values.length() {
     match multarea_range_from_json(range_values[range_index], range_index) {
-      Ok(range) => ranges.push(range)
-      Err(message) => return Err(prefix + ".ranges: " + message)
+      Ok(range) => {
+        if ranges.any(fn(r) { r.prefix == range.prefix && r.mask == range.mask }) {
+          return Err(prefix + ".ranges[\{range_index}]: duplicate area range")
+        }
+        ranges.push(range)
+      }
+      Err(message) => return Err(prefix + "." + message)
     }
   }
   Ok({ area_id, db, externals, ranges, })
@@ -126,7 +134,7 @@ fn multarea_range_from_json(
   value : Json,
   index : Int32,
 ) -> Result[@spf.AreaRange, String] {
-  let prefix = "range[" + index.to_string() + "]"
+  let prefix = "ranges[" + index.to_string() + "]"
   let object = match value {
     Object(fields) => fields
     _ => return Err(prefix + " must be an object")
@@ -254,4 +262,35 @@ fn multarea_extended_lsa(
       }),
     })
   }
+}
+
+///|
+/// Type 5 identity is AS-wide. Synthetic headers have no wire checksum, so
+/// equal recency must not silently select the first of two different bodies.
+/// Compare every pair within each identity: Same is not transitive when
+/// three ages straddle MaxAgeDiff. Do not collapse copies owned by callers.
+fn external_conflict(areas : Array[@spf.AreaInput]) -> String? {
+  let seen : Map[String, Array[(@lsa.Lsa, String)]] = Map([])
+  for i, area in areas {
+    for j, lsa in area.externals {
+      let location = "areas[\{i}].externals[\{j}]"
+      let key = lsa.header.key()
+      match seen.get(key) {
+        None => seen[key] = [(lsa, location)]
+        Some(copies) => {
+          for copy in copies {
+            let (other, path) = copy
+            if @lsdb.compare_recency(lsa.header, other.header) is Same &&
+              @lsdb.routing_content_changed(other, lsa) {
+              return Some(
+                "\{location}: conflicting Type 5 with \{path} (same recency, \{key})",
+              )
+            }
+          }
+          copies.push((lsa, location))
+        }
+      }
+    }
+  }
+  None
 }

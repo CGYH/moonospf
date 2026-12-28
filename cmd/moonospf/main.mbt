@@ -19,6 +19,12 @@ fn main {
   }
   let command = args[1]
   match command {
+    "--help" | "-h" =>
+      if args.length() == 2 {
+        usage()
+      } else {
+        fail_usage("help takes no arguments")
+      }
     "decode-hex" =>
       if args.length() != 3 {
         fail_usage("decode-hex requires a hex string")
@@ -216,25 +222,19 @@ async fn run_replay(router : String, path : String) -> Unit {
 
 ///|
 async fn run_acceptance(args : Array[String]) -> Unit {
-  let mut out_path : String? = None
-  let mut check_path : String? = None
-  let mut index = 2
-  while index < args.length() {
-    if args[index] == "--out" && out_path is None && index + 1 < args.length() {
-      out_path = Some(args[index + 1])
-      index = index + 2
-    } else if args[index] == "--check" &&
-      check_path is None &&
-      index + 1 < args.length() {
-      check_path = Some(args[index + 1])
-      index = index + 2
-    } else {
-      eprintln("error: unknown acceptance argument: " + args[index])
-      @env.exit(2)
-    }
+  if args.length() >= 4 &&
+    (args[2] == "--out" || args[2] == "--check") &&
+    (args[3].has_prefix("--") || args[3].is_empty()) {
+    fail_usage("expected a file path after " + args[2])
   }
-  if out_path is Some(_) && check_path is Some(_) {
-    fail_usage("acceptance --out and --check are separate operations")
+  let (out_path, check_path) : (String?, String?) = match args[:] {
+    [_, _] => (None, None)
+    [_, _, "--check", path] => (None, Some(path))
+    [_, _, "--out", path] => (Some(path), None)
+    _ => {
+      fail_usage("acceptance expects either --out <path> or --check <path>")
+      return
+    }
   }
   let report = @acceptance.run_all_files(load_fixtures("fixtures"))
   let json = @acceptance.report_json(report)

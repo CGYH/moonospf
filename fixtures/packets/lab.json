@@ -1,0 +1,498 @@
+[
+  {
+    "case_id": "lab-00",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 0
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010034c000020b00000000a19500000000000000000000ffffff0000050250000000140a46000c0a46000bc000020cc000020f"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-01",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 1
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c000020c0000000063a900000000000000000000ffffff0000050250000000140a46000c0a46000bc000020b"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-02",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 2
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0201002cc000020f0000000025b600000000000000000000ffffff0000050250000000140a46000c0a46000b"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-03",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 3
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020020c000020c0000000031320000000000000000000005dc0207000002bc"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-04",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 4
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02020034c000020b0000000093ad0000000000000000000005dc0202000002bc00060201c000020bc000020b8000000197260030"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-05",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 5
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "020200acc000020c00000000f8f20000000000000000000005dc0203000002bd00060201c000020cc000020c80000001638e002400060201c000020fc000020f80000001e10d0024000602020a46000cc000020c8000000129be002800060201c000020dc000020d800000014718003000060201c000020ec000020e800000010492002400060203ac140000c000020c80000001b614001c00060203ac140800c000020c80000001774c001c"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-06",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 6
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0203006cc000020b000000007a650000000000000000000000000001c000020cc000020c00000001c000020fc000020f000000020a46000cc000020c00000001c000020dc000020d00000001c000020ec000020e00000003ac140000c000020c00000003ac140800c000020c"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-07",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 7
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "020200c0c000020c0000000056670000000000000000000005dc0201000002be00060204c0000210c000020c800000014c60001c000602030a630000c000020c8000000137e7001c00060205c6336400c000021080000001675b002400060205cb007100c0000210800000011a060024000602050a620000c00002108000000173d10024000602050a510000c000020e800000012e2d0024000602050a520000c000020f8000000126320024000602050a530000c0000210800000018e670024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-08",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 8
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02030024c000020c00000000b7b30000000000000000000000000001c000020bc000020b"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-09",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 9
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02030078c000020b00000000ced70000000000000000000000000004c0000210c000020c000000030a630000c000020c00000005c6336400c000021000000005cb007100c0000210000000050a620000c0000210000000050a510000c000020e000000050a520000c000020f000000050a530000c0000210"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-10",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 10
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204004cc000020b00000000ba1e000000000000000000000000000100060201c000020bc000020b8000000197260030000000020a46000c0a46000b02000010c000020d0a47000101000003"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-11",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 11
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204008cc000020c000000003a4f000000000000000000000000000300060201c000020cc000020c80000001638e0024010000010a46000c0a46000c0200000b00060201c000020fc000020f80000001e10d0024020000010a46000c0a46000f02000004000602020a46000cc000020c8000000129be0028ffffff00c000020cc000020bc000020ec000020f"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-12",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 12
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205002cc000020c000000009e4b0000000000000000000000060201c000020bc000020b8000000197260030"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-13",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 13
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02050054c000020b00000000721e0000000000000000000000060201c000020cc000020c80000001638e002400060201c000020fc000020f80000001e10d0024000602020a46000cc000020c8000000129be0028"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-14",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 14
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040070c000020c00000000fbb0000000000000000000000000000200060201c000020dc000020d800000014718003000000002c000020b0a470002010000080a0d0000ffffff000300000600060201c000020ec000020e8000000104920024020000010a0e0000ffffff0003000001"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-15",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 15
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040070c000020c00000000daca000000000000000000000000000300060203ac140000c000020c80000001b614001cffff00000000000300060203ac140800c000020c80000001774c001cfffff8000000000900060204c0000210c000020c800000014c60001c000000000000000e"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-16",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 16
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02050040c000020b00000000e3660000000000000000000000060201c000020dc000020d800000014718003000060201c000020ec000020e8000000104920024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-17",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 17
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040110c000020c0000000068800000000000000000000000000007000602030a630000c000020c8000000137e7001cffffff000000000200060205c6336400c000021080000001675b0024ffffff800000001400000000000002c800060205cb007100c0000210800000011a060024ffffff008000000cac140a01000002c8000602050a620000c00002108000000173d10024ffffff000000000400000000000002c8000602050a510000c000020e800000012e2d0024ffffff000000000100000000000002c8000602050a520000c000020f8000000126320024ffffff000000000200000000000002c8000602050a530000c0000210800000018e670024ffffff00000000030a540001000002c8"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-18",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 18
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02050144c000020b0000000028c60000000000000000000000060201c000020cc000020c80000001638e002400060201c000020fc000020f80000001e10d0024000602020a46000cc000020c8000000129be002800060201c000020dc000020d800000014718003000060201c000020ec000020e800000010492002400060203ac140000c000020c80000001b614001c00060203ac140800c000020c80000001774c001c00060204c0000210c000020c800000014c60001c000602030a630000c000020c8000000137e7001c00060205c6336400c000021080000001675b002400060205cb007100c0000210800000011a060024000602050a620000c00002108000000173d10024000602050a510000c000020e800000012e2d0024000602050a520000c000020f8000000126320024000602050a530000c0000210800000018e670024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-19",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 19
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040040c000020f000000006977000000000000000000000000000100060205cb007100c0000210800000011a060024ffffff008000000cac140a01000002c8"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-20",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 20
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040040c000020c00000000fce6000000000000000000000000000100060205c6336400c000021080000002ce020024ffffff800000000500000000000002c8"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-21",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 21
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205002cc000020b00000000ff490000000000000000000000060205c6336400c000021080000002ce020024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-22",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 22
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0204004cc000020b000000005e7a000000000000000000000000000100060201c000020bc000020b80000002f2d20030000000020a46000c0a46000b02000007c000020d0a47000101000003"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-23",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 23
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040080c000020c00000000c78500000000000000000000000000030e100201c000020fc000020f80000001e10d0024020000010a46000c0a46000f020000040e1002030a630000c000020c8000000137e7001cffffff00000000020e1002050a620000c00002108000000173d10024ffffff000000000400000000000002c8"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-24",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 24
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02050054c000020b00000000e130000000000000000000000e100201c000020fc000020f80000001e10d00240e1002030a630000c000020c8000000137e7001c0e1002050a620000c00002108000000173d10024"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-25",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 25
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040040c000020b000000006381000000000000000000000000000100060205c6336400c000021080000001675b0024ffffff800000001400000000000002c8"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-26",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 26
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "0205002cc000020c00000000429e0000000000000000000000060201c000020bc000020b80000002f2d20030"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-27",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 27
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02030030c000020b00000000417b0000000000000000000000000003ac140800c000020c00000004c0000210c000020c"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-28",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 28
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02040054c000020c000000008147000000000000000000000000000200060203ac140800c000020c80000001774c001cfffff8000000000900060204c0000210c000020c800000014c60001c000000000000000e"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-29",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 29
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02050040c000020b0000000079750000000000000000000000060203ac140800c000020c80000001774c001c00060204c0000210c000020c800000014c60001c"
+    },
+    "expect": {
+      "ok": true
+    }
+  },
+  {
+    "case_id": "lab-30",
+    "category": "round_trip",
+    "source": {
+      "kind": "constructed",
+      "rfc": "RFC 2328 A.3, A.4, D",
+      "packet_index": 30
+    },
+    "input": {
+      "encoding": "hex",
+      "value": "02010030c000020b0000000063a900000000000000000000ffffff0000050250000000140a46000c0a46000bc000020c"
+    },
+    "expect": {
+      "ok": true
+    }
+  }
+]
