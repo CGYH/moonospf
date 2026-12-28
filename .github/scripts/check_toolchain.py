@@ -29,6 +29,10 @@ def main():
     verified = (ROOT / ".moonbit-version").read_text().strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+", verified):
         raise ValueError("invalid .moonbit-version")
+    baseline = (ROOT / "src/profile/baseline.mbt").read_text(encoding="utf-8")
+    if (f'MOONC_FLOOR : String = "{floor}"' not in baseline or
+            f'moon: "moon {verified} ' not in baseline):
+        raise SystemExit("::error::Profile and toolchain version files disagree")
     output = subprocess.check_output(["moon", "version", "--all"]).decode(errors="replace")
     print(output, flush=True)
     versions = dict(re.findall(r"^(moon|moonc)\s+(\S+)", output, re.M))

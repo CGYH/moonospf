@@ -2,7 +2,7 @@
 package "CGYH/moonospf/src/profile"
 
 // Values
-pub const MOONC_FLOOR : String = "1.0.0-rc1"
+pub const MOONC_FLOOR : String = "1.0.0-rc3"
 
 pub fn baseline_summary() -> String
 
